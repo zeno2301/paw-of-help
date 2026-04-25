@@ -79,6 +79,20 @@ public class TaskApplicationService {
                 .toList();
     }
 
+    @Transactional
+    public void withdraw(Long applicationId) {
+        User volunteer = CurrentUser.get();
+        TaskApplication app = applicationRepository.findById(applicationId)
+                .orElseThrow(() -> new NotFoundException("Application not found"));
+        if (!Objects.equals(app.getVolunteer().getId(), volunteer.getId())) {
+            throw new AccessDeniedException("Not your application");
+        }
+        if (app.getStatus() != ApplicationStatus.PENDING) {
+            throw new BadRequestException("Can only withdraw pending applications");
+        }
+        applicationRepository.delete(app);
+    }
+
     private void assertTaskOwner(Task task, User actor) {
         if (actor.getRole() == UserRole.ADMIN) {
             return;

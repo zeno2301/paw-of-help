@@ -2,6 +2,7 @@ package ru.urfu.slivky.web;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import ru.urfu.slivky.service.ProfileService;
 import ru.urfu.slivky.service.TaskApplicationService;
@@ -35,5 +36,11 @@ public class ProfileController {
     @GetMapping("/applications")
     public List<MyApplicationResponse> myApplications() {
         return taskApplicationService.listMine();
+    }
+
+    @DeleteMapping("/applications/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void withdrawApplication(@PathVariable Long id) {
+        taskApplicationService.withdraw(id);
     }
 }

@@ -7,5 +7,6 @@
 
     <include file="classpath:liquibase/changesets/v1__migration.sql"/>
     <include file="classpath:liquibase/changesets/v2__task_applications.sql"/>
+    <include file="classpath:liquibase/changesets/v3__fix_skills.sql"/>
 
 </databaseChangeLog>
