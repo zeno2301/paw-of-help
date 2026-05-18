@@ -1,15 +1,32 @@
 import { NavLink } from 'react-router-dom'
-import { Home, User, ListTodo, PlusCircle, Sparkles, ClipboardList } from 'lucide-react'
+import { Home, User, ClipboardList, PlusCircle, Search, Sparkles } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { Avatar, AvatarFallback } from './ui/Avatar'
 
-const NAV_ITEMS = [
+const NAV_ITEMS_VOLUNTEER = [
   { to: '/dashboard', label: 'Главная', icon: Home, end: true },
   { to: '/profile', label: 'Профиль', icon: User },
-  { to: '/tasks', label: 'Задачи', icon: ListTodo },
+  { to: '/tasks', label: 'Задачи', icon: ClipboardList },
   { to: '/create-task', label: 'Создать задачу', icon: PlusCircle },
   { to: '/my-applications', label: 'Мои отклики', icon: ClipboardList },
   { to: '/match', label: 'Подбор', icon: Sparkles },
+]
+
+const NAV_ITEMS_OWNER = [
+  { to: '/owner-dashboard', label: 'Главная', icon: Home, end: true },
+  { to: '/profile', label: 'Профиль', icon: User },
+  { to: '/owner-tasks', label: 'Задачи', icon: ClipboardList },
+  { to: '/create-task', label: 'Создать задачу', icon: PlusCircle },
+  { to: '/volunteer-match', label: 'Подбор', icon: Search },
+]
+
+const NAV_ITEMS_SHELTER = [
+  { to: '/dashboard', label: 'Главная', icon: Home, end: true },
+  { to: '/profile', label: 'Профиль', icon: User },
+  { to: '/tasks', label: 'Задачи', icon: ClipboardList },
+  { to: '/create-task', label: 'Создать задачу', icon: PlusCircle },
+  { to: '/my-applications', label: 'Мои отклики', icon: ClipboardList },
+  { to: '/match', label: 'Подбор', icon: Search },
 ]
 
 const ROLE_LABELS = {
@@ -26,6 +43,13 @@ export default function Sidebar() {
     ? user.fullName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
     : '?'
 
+  let navItems = NAV_ITEMS_VOLUNTEER
+  if (user?.role === 'PET_OWNER') {
+    navItems = NAV_ITEMS_OWNER
+  } else if (user?.role === 'SHELTER_STAFF') {
+    navItems = NAV_ITEMS_SHELTER
+  }
+
   return (
     <aside className="w-60 shrink-0 h-screen sticky top-0 flex flex-col bg-white border-r border-slate-100 px-4 py-6">
       {/* Логотип */}
@@ -35,7 +59,7 @@ export default function Sidebar() {
 
       {/* Навигация */}
       <nav className="flex flex-col gap-1 flex-1">
-        {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+        {navItems.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}
@@ -48,7 +72,7 @@ export default function Sidebar() {
               }`
             }
           >
-            <Icon size={18} />
+            <Icon size={18} strokeWidth={1.5} />
             {label}
           </NavLink>
         ))}

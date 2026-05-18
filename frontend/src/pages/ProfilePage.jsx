@@ -12,7 +12,7 @@ const ANIMAL_PREFS = [
 ]
 
 export default function ProfilePage() {
-  const { updateUser } = useAuth()
+  const { user, updateUser } = useAuth()
   const [profile, setProfile] = useState(null)
   const [allSkills, setAllSkills] = useState([])
   const [selectedSkills, setSelectedSkills] = useState([])
@@ -28,7 +28,7 @@ export default function ProfilePage() {
       .then(([meRes, skillsRes]) => {
         const p = meRes.data
         setProfile(p)
-        reset({ fullName: p.fullName, email: p.email })
+        reset({ fullName: p.fullName, email: p.email, phone: p.phone || '' })
         setAllSkills(skillsRes.data)
         setSelectedSkills(p.skills?.map((s) => s.id) ?? [])
         setAnimalPrefs({
@@ -44,15 +44,26 @@ export default function ProfilePage() {
       prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]
     )
 
-  const onSubmit = async ({ fullName }) => {
+  const onSubmit = async (data) => {
     setSaving(true)
     setSaved(false)
     setSaveError('')
     try {
-      const payload = {
-        fullName,
-        preferences: animalPrefs,
-        skillIds: selectedSkills,
+      let payload
+      if (user?.role === 'PET_OWNER') {
+        // Для владельца только основные поля
+        payload = {
+          fullName: data.fullName,
+          phone: data.phone,
+        }
+      } else {
+        // Для волонтёра и приюта полный набор
+        payload = {
+          fullName: data.fullName,
+          preferences: animalPrefs,
+          skillIds: selectedSkills,
+          phone: data.phone,
+        }
       }
       const res = await api.patch('/me', payload)
       // Обновляем selectedSkills из ответа бекенда
@@ -65,7 +76,7 @@ export default function ProfilePage() {
           worksWithDogs: res.data.preferences.worksWithDogs ?? false,
         })
       }
-      updateUser({ fullName })
+      updateUser({ fullName: data.fullName })
       setSaved(true)
       setTimeout(() => setSaved(false), 3000)
     } catch (err) {
@@ -75,8 +86,10 @@ export default function ProfilePage() {
     }
   }
 
+  const isOwner = user?.role === 'PET_OWNER'
+
   return (
-    <div className="flex min-h-screen bg-slate-50" style={{ fontFamily: 'Inter, sans-serif' }}>
+    <div className="flex min-h-screen bg-slate-50 antialiased" style={{ fontFamily: 'Inter, sans-serif' }}>
       <Sidebar />
 
       <main className="flex-1 px-8 py-8 flex flex-col items-center">
@@ -102,53 +115,67 @@ export default function ProfilePage() {
               <Field label="Имя">
                 <input
                   type="text"
-                  className="h-11 border-2 border-slate-300 rounded-lg px-4 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-slate-400 focus:border-slate-400 w-full transition"
+                  className="h-11 border-2 border-slate-300 rounded-lg px-4 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 w-full transition"
                   {...register('fullName', { required: true })}
                 />
               </Field>
 
-              {/* Рейтинг */}
+              {/* Контактный телефон */}
+              <Field label="Контактный телефон">
+                <input
+                  type="tel"
+                  placeholder="+7 (999) 123-45-67"
+                  className="h-11 border-2 border-slate-300 rounded-lg px-4 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 w-full transition"
+                  {...register('phone')}
+                />
+              </Field>
+
+              {/* Рейтинг (только если есть) */}
               {profile?.rating != null && (
                 <Field label="Рейтинг">
                   <StarRating value={profile.rating} />
                 </Field>
               )}
 
-              {/* Навыки */}
-              <div className="flex flex-col gap-2.5">
-                <span className="text-sm font-medium text-slate-900">Навыки</span>
-                {allSkills.map((skill) => (
-                  <div key={skill.id} className="flex items-center space-x-3">
-                    <Checkbox
-                      id={`skill-${skill.id}`}
-                      checked={selectedSkills.includes(skill.id)}
-                      onCheckedChange={() => toggleSkill(skill.id)}
-                    />
-                    <label htmlFor={`skill-${skill.id}`} className="text-sm text-slate-700 cursor-pointer leading-none">
-                      {skill.name}
-                    </label>
-                  </div>
-                ))}
-              </div>
+              {/* Навыки (только для не-владельцев) */}
+              {!isOwner && (
+                <div className="flex flex-col gap-2.5">
+                  <span className="text-sm font-medium text-slate-900">Навыки</span>
+                  {allSkills.map((skill) => (
+                    <div key={skill.id} className="flex items-center space-x-3">
+                      <Checkbox
+                        id={`skill-${skill.id}`}
+                        checked={selectedSkills.includes(skill.id)}
+                        onCheckedChange={() => toggleSkill(skill.id)}
+                      />
+                      <label htmlFor={`skill-${skill.id}`} className="text-sm text-slate-700 cursor-pointer leading-none">
+                        {skill.name}
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              )}
 
-              {/* Тип животных */}
-              <div className="flex flex-col gap-2.5">
-                <span className="text-sm font-medium text-slate-900">Тип животных</span>
-                {ANIMAL_PREFS.map((a) => (
-                  <div key={a.key} className="flex items-center space-x-3">
-                    <Checkbox
-                      id={`pref-${a.key}`}
-                      checked={animalPrefs[a.key]}
-                      onCheckedChange={() =>
-                        setAnimalPrefs((prev) => ({ ...prev, [a.key]: !prev[a.key] }))
-                      }
-                    />
-                    <label htmlFor={`pref-${a.key}`} className="text-sm text-slate-700 cursor-pointer leading-none">
-                      {a.label}
-                    </label>
-                  </div>
-                ))}
-              </div>
+              {/* Тип животных (только для не-владельцев) */}
+              {!isOwner && (
+                <div className="flex flex-col gap-2.5">
+                  <span className="text-sm font-medium text-slate-900">Тип животных</span>
+                  {ANIMAL_PREFS.map((a) => (
+                    <div key={a.key} className="flex items-center space-x-3">
+                      <Checkbox
+                        id={`pref-${a.key}`}
+                        checked={animalPrefs[a.key]}
+                        onCheckedChange={() =>
+                          setAnimalPrefs((prev) => ({ ...prev, [a.key]: !prev[a.key] }))
+                        }
+                      />
+                      <label htmlFor={`pref-${a.key}`} className="text-sm text-slate-700 cursor-pointer leading-none">
+                        {a.label}
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               {saveError && <p className="text-red-500 text-sm text-center">{saveError}</p>}
 
@@ -170,7 +197,7 @@ export default function ProfilePage() {
 function Field({ label, children }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="text-sm text-slate-500">{label}</label>
+      <label className="text-sm font-medium text-slate-900">{label}</label>
       {children}
     </div>
   )

@@ -8,27 +8,17 @@ import api from '../api/client'
 import { AlertTriangle } from 'lucide-react'
 
 const TASK_TYPES = [
-  { value: 'CARE', label: 'Уход за животным' },
+  { value: 'DOG_WALKING', label: 'Выгул собаки' },
+  { value: 'CAT_CARE', label: 'Уход за кошкой' },
   { value: 'TRANSPORT', label: 'Транспортировка' },
-  { value: 'MEDICAL', label: 'Ветеринарная помощь' },
+  { value: 'VETERINARY', label: 'Ветеринарная помощь' },
   { value: 'FOSTER', label: 'Передержка' },
-  { value: 'PHOTO', label: 'Груминг / Фото' },
-  { value: 'EVENT', label: 'Мероприятие' },
-  { value: 'FUNDRAISING', label: 'Сбор средств' },
-  { value: 'OTHER', label: 'Другое' },
-]
-
-const PRIORITIES = [
-  { value: 'URGENT', label: 'Срочно' },
-  { value: 'HIGH', label: 'Высокий' },
-  { value: 'NORMAL', label: 'Обычный' },
-  { value: 'LOW', label: 'Низкий' },
+  { value: 'GROOMING', label: 'Груминг' },
 ]
 
 const ANIMAL_TYPES = [
   { value: 'DOG', label: 'Собака' },
   { value: 'CAT', label: 'Кошка' },
-  { value: 'OTHER', label: 'Другое' },
 ]
 
 export default function CreateTaskPage() {
@@ -43,7 +33,7 @@ export default function CreateTaskPage() {
     formState: { errors, isSubmitting },
     setError,
   } = useForm({
-    defaultValues: { taskType: '', priority: 'NORMAL', animalType: '' },
+    defaultValues: { taskType: '', animalType: '' },
   })
 
   const isVolunteer = user?.role === 'VOLUNTEER'
@@ -54,14 +44,13 @@ export default function CreateTaskPage() {
         title: data.title,
         description: data.description,
         taskType: data.taskType,
-        priority: data.priority,
-        address: data.address,
+        animalType: data.animalType,
         scheduledStart: data.scheduledStart
           ? new Date(data.scheduledStart).toISOString()
           : undefined,
       }
       await api.post('/tasks', payload)
-      navigate('/tasks')
+      navigate('/owner-dashboard')
     } catch (err) {
       setError('root', {
         message: err.response?.data?.error || 'Ошибка при создании задачи',
@@ -70,7 +59,7 @@ export default function CreateTaskPage() {
   }
 
   return (
-    <div className="flex min-h-screen bg-slate-50" style={{ fontFamily: 'Inter, sans-serif' }}>
+    <div className="flex min-h-screen bg-slate-50 antialiased" style={{ fontFamily: 'Inter, sans-serif' }}>
       <Sidebar />
 
       <main className="flex-1 px-8 py-8 flex flex-col items-center">
@@ -149,37 +138,11 @@ export default function CreateTaskPage() {
                 </Select>
               </Field>
 
-              {/* Приоритет */}
-              <Field label="Приоритет">
-                <Select
-                  value={watch('priority')}
-                  onValueChange={(v) => setValue('priority', v)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Выберите приоритет" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PRIORITIES.map((p) => (
-                      <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-
-              {/* Адрес */}
-              <Field label="Адрес">
-                <input
-                  type="text"
-                  placeholder="Москва, ул. Примерная, 1"
-                  className={inputCls()}
-                  {...register('address')}
-                />
-              </Field>
-
-              {/* Дата */}
+              {/* Срок выполнения */}
               <Field label="Срок выполнения">
                 <input
                   type="date"
+                  placeholder="дд.мм.гггг"
                   className={inputCls(errors.scheduledStart)}
                   {...register('scheduledStart')}
                 />
@@ -192,7 +155,7 @@ export default function CreateTaskPage() {
               <button
                 type="submit"
                 disabled={isSubmitting || isVolunteer}
-                className="w-full bg-[#00A84E] hover:bg-[#009944] text-white font-semibold text-base py-3 rounded-xl transition-colors disabled:opacity-50"
+                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-3 rounded-lg transition-colors disabled:opacity-50"
               >
                 {isSubmitting ? 'Создаём...' : 'Создать задачу'}
               </button>
@@ -207,7 +170,7 @@ export default function CreateTaskPage() {
 function Field({ label, children }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="text-sm text-slate-500">{label}</label>
+      <label className="text-sm font-medium text-slate-900">{label}</label>
       {children}
     </div>
   )
@@ -218,7 +181,7 @@ function Err({ children }) {
 }
 
 const inputCls = (err) =>
-  `h-11 border-2 ${err ? 'border-red-300' : 'border-slate-300'} rounded-xl px-4 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-full transition`
+  `h-11 border border-slate-300 ${err ? 'border-red-300' : ''} rounded-lg px-4 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 w-full transition`
 
 const focusCls = (err) =>
-  `border-2 ${err ? 'border-red-300' : 'border-slate-300'} focus:ring-2 focus:ring-blue-500`
+  `border ${err ? 'border-red-300' : 'border-slate-300'} focus:ring-2 focus:ring-blue-500`
