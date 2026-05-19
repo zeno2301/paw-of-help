@@ -12,7 +12,7 @@ const ANIMAL_PREFS = [
 ]
 
 export default function ProfilePage() {
-  const { updateUser } = useAuth()
+  const { user, updateUser } = useAuth()
   const [profile, setProfile] = useState(null)
   const [allSkills, setAllSkills] = useState([])
   const [selectedSkills, setSelectedSkills] = useState([])
@@ -21,51 +21,90 @@ export default function ProfilePage() {
   const [saved, setSaved] = useState(false)
   const [saveError, setSaveError] = useState('')
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm()
+  const isVolunteer = user?.role === 'VOLUNTEER'
+  const isShelter = user?.role === 'SHELTER_STAFF'
+  const isPetOwner = user?.role === 'PET_OWNER'
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm()
 
   useEffect(() => {
-    Promise.all([api.get('/me'), api.get('/skills')])
-      .then(([meRes, skillsRes]) => {
-        const p = meRes.data
-        setProfile(p)
-        reset({ fullName: p.fullName, email: p.email })
-        setAllSkills(skillsRes.data)
-        setSelectedSkills(p.skills?.map((s) => s.id) ?? [])
-        setAnimalPrefs({
-          worksWithCats: p.preferences?.worksWithCats ?? false,
-          worksWithDogs: p.preferences?.worksWithDogs ?? false,
+    if (isShelter) {
+      // Загружаем данные приюта
+      api.get('/me/shelter')
+        .then((res) => {
+          const shelterData = res.data
+          reset({
+            email: user?.email || '',
+            organizationName: shelterData?.name || '',
+            description: shelterData?.description || '',
+          })
         })
-      })
-      .catch(() => {})
-  }, [reset])
+        .catch(() => {
+          reset({
+            email: user?.email || '',
+            organizationName: '',
+            description: '',
+          })
+        })
+    } else {
+      // Загружаем общий профиль для волонтёров и владельцев
+      Promise.all([api.get('/me'), api.get('/skills')])
+        .then(([meRes, skillsRes]) => {
+          const p = meRes.data
+          setProfile(p)
+          reset({ fullName: p.fullName, email: p.email })
+          setAllSkills(skillsRes.data)
+          setSelectedSkills(p.skills?.map((s) => s.id) ?? [])
+          setAnimalPrefs({
+            worksWithCats: p.preferences?.worksWithCats ?? false,
+            worksWithDogs: p.preferences?.worksWithDogs ?? false,
+          })
+        })
+        .catch(() => {})
+    }
+  }, [reset, user, isShelter])
 
   const toggleSkill = (id) =>
     setSelectedSkills((prev) =>
       prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]
     )
 
-  const onSubmit = async ({ fullName }) => {
+  const onSubmit = async (data) => {
     setSaving(true)
     setSaved(false)
     setSaveError('')
     try {
-      const payload = {
-        fullName,
-        preferences: animalPrefs,
-        skillIds: selectedSkills,
-      }
-      const res = await api.patch('/me', payload)
-      // Обновляем selectedSkills из ответа бекенда
-      if (res.data.skills) {
-        setSelectedSkills(res.data.skills.map((s) => s.id))
-      }
-      if (res.data.preferences) {
-        setAnimalPrefs({
-          worksWithCats: res.data.preferences.worksWithCats ?? false,
-          worksWithDogs: res.data.preferences.worksWithDogs ?? false,
+      if (isShelter) {
+        // Сохраняем данные приюта
+        await api.patch('/me/shelter', {
+          name: data.organizationName,
+          description: data.description,
         })
+      } else {
+        // Сохраняем общий профиль
+        const payload = {
+          fullName: data.fullName,
+          preferences: isVolunteer ? animalPrefs : undefined,
+          skillIds: isVolunteer ? selectedSkills : undefined,
+        }
+        const res = await api.patch('/me', payload)
+        // Обновляем selectedSkills из ответа бекенда
+        if (res.data.skills) {
+          setSelectedSkills(res.data.skills.map((s) => s.id))
+        }
+        if (res.data.preferences) {
+          setAnimalPrefs({
+            worksWithCats: res.data.preferences.worksWithCats ?? false,
+            worksWithDogs: res.data.preferences.worksWithDogs ?? false,
+          })
+        }
+        updateUser({ fullName: data.fullName })
       }
-      updateUser({ fullName })
       setSaved(true)
       setTimeout(() => setSaved(false), 3000)
     } catch (err) {
@@ -87,8 +126,7 @@ export default function ProfilePage() {
 
           <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-8">
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-
-              {/* Email */}
+              {/* Email (только чтение для всех ролей) */}
               <Field label="Email">
                 <input
                   type="email"
@@ -98,57 +136,89 @@ export default function ProfilePage() {
                 />
               </Field>
 
-              {/* Имя */}
-              <Field label="Имя">
-                <input
-                  type="text"
-                  className="h-11 border-2 border-slate-300 rounded-lg px-4 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-slate-400 focus:border-slate-400 w-full transition"
-                  {...register('fullName', { required: true })}
-                />
-              </Field>
+              {/* Имя (для всех, кроме приюта) */}
+              {!isShelter && (
+                <Field label="Имя">
+                  <input
+                    type="text"
+                    className="h-11 border-2 border-slate-300 rounded-lg px-4 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-slate-400 focus:border-slate-400 w-full transition"
+                    {...register('fullName', { required: true })}
+                  />
+                </Field>
+              )}
 
-              {/* Рейтинг */}
-              {profile?.rating != null && (
+              {/* Название организации (только для приюта) */}
+              {isShelter && (
+                <Field label="Название организации">
+                  <input
+                    type="text"
+                    className="h-11 border-2 border-slate-300 rounded-lg px-4 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-slate-400 focus:border-slate-400 w-full transition"
+                    placeholder="Введите название приюта"
+                    {...register('organizationName', { required: 'Введите название организации' })}
+                  />
+                  {errors.organizationName && (
+                    <p className="text-red-500 text-xs">{errors.organizationName.message}</p>
+                  )}
+                </Field>
+              )}
+
+              {/* Рейтинг (для волонтёров) */}
+              {isVolunteer && profile?.rating != null && (
                 <Field label="Рейтинг">
                   <StarRating value={profile.rating} />
                 </Field>
               )}
 
-              {/* Навыки */}
-              <div className="flex flex-col gap-2.5">
-                <span className="text-sm font-medium text-slate-900">Навыки</span>
-                {allSkills.map((skill) => (
-                  <div key={skill.id} className="flex items-center space-x-3">
-                    <Checkbox
-                      id={`skill-${skill.id}`}
-                      checked={selectedSkills.includes(skill.id)}
-                      onCheckedChange={() => toggleSkill(skill.id)}
-                    />
-                    <label htmlFor={`skill-${skill.id}`} className="text-sm text-slate-700 cursor-pointer leading-none">
-                      {skill.name}
-                    </label>
-                  </div>
-                ))}
-              </div>
+              {/* Навыки (только для волонтёров) */}
+              {isVolunteer && (
+                <div className="flex flex-col gap-2.5">
+                  <span className="text-sm font-medium text-slate-900">Навыки</span>
+                  {allSkills.map((skill) => (
+                    <div key={skill.id} className="flex items-center space-x-3">
+                      <Checkbox
+                        id={`skill-${skill.id}`}
+                        checked={selectedSkills.includes(skill.id)}
+                        onCheckedChange={() => toggleSkill(skill.id)}
+                      />
+                      <label htmlFor={`skill-${skill.id}`} className="text-sm text-slate-700 cursor-pointer leading-none">
+                        {skill.name}
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              )}
 
-              {/* Тип животных */}
-              <div className="flex flex-col gap-2.5">
-                <span className="text-sm font-medium text-slate-900">Тип животных</span>
-                {ANIMAL_PREFS.map((a) => (
-                  <div key={a.key} className="flex items-center space-x-3">
-                    <Checkbox
-                      id={`pref-${a.key}`}
-                      checked={animalPrefs[a.key]}
-                      onCheckedChange={() =>
-                        setAnimalPrefs((prev) => ({ ...prev, [a.key]: !prev[a.key] }))
-                      }
-                    />
-                    <label htmlFor={`pref-${a.key}`} className="text-sm text-slate-700 cursor-pointer leading-none">
-                      {a.label}
-                    </label>
-                  </div>
-                ))}
-              </div>
+              {/* Тип животных (только для волонтёров) */}
+              {isVolunteer && (
+                <div className="flex flex-col gap-2.5">
+                  <span className="text-sm font-medium text-slate-900">Тип животных</span>
+                  {ANIMAL_PREFS.map((a) => (
+                    <div key={a.key} className="flex items-center space-x-3">
+                      <Checkbox
+                        id={`pref-${a.key}`}
+                        checked={animalPrefs[a.key]}
+                        onCheckedChange={() =>
+                          setAnimalPrefs((prev) => ({ ...prev, [a.key]: !prev[a.key] }))
+                        }
+                      />
+                      <label htmlFor={`pref-${a.key}`} className="text-sm text-slate-700 cursor-pointer leading-none">
+                        {a.label}
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Описание (только для приюта) */}
+              {isShelter && (
+                <Field label="Описание">
+                  <textarea
+                    className="min-h-[120px] border-2 border-slate-300 rounded-lg px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-slate-400 focus:border-slate-400 w-full transition resize-none"
+                    placeholder="Расскажите о вашем приюте..."
+                    {...register('description')}
+                  />
+                </Field>
+              )}
 
               {saveError && <p className="text-red-500 text-sm text-center">{saveError}</p>}
 

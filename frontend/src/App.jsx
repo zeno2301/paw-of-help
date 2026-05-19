@@ -9,6 +9,7 @@ import TasksPage from './pages/TasksPage'
 import CreateTaskPage from './pages/CreateTaskPage'
 import MyApplicationsPage from './pages/MyApplicationsPage'
 import MatchPage from './pages/MatchPage'
+import ShelterVolunteersPage from './pages/ShelterVolunteersPage'
 
 function PrivateRoute({ children }) {
   const { token } = useAuth()
@@ -27,6 +28,7 @@ export default function App() {
       <Route path="/my-applications" element={<PrivateRoute><MyApplicationsPage /></PrivateRoute>} />
       <Route path="/match" element={<PrivateRoute><MatchPage /></PrivateRoute>} />
       <Route path="/create-task" element={<PrivateRoute><CreateTaskPage /></PrivateRoute>} />
+      <Route path="/shelter-volunteers" element={<PrivateRoute><ShelterVolunteersPage /></PrivateRoute>} />
     </Routes>
   )
 }

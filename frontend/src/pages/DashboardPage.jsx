@@ -2,8 +2,12 @@ import { useEffect, useState } from 'react'
 import Sidebar from '../components/Sidebar'
 import TaskCard from '../components/TaskCard'
 import api from '../api/client'
+import { useAuth } from '../context/AuthContext'
+import { useNavigate } from 'react-router-dom'
 
 export default function DashboardPage() {
+  const { user } = useAuth()
+  const navigate = useNavigate()
   const [tasks, setTasks] = useState([])
   const [loading, setLoading] = useState(true)
 
@@ -14,12 +18,31 @@ export default function DashboardPage() {
       .finally(() => setLoading(false))
   }, [])
 
+  const isShelter = user?.role === 'SHELTER_STAFF'
+  const isVolunteer = user?.role === 'VOLUNTEER'
+  const isPetOwner = user?.role === 'PET_OWNER'
+
   return (
     <div className="flex min-h-screen bg-slate-50" style={{ fontFamily: 'Inter, sans-serif' }}>
       <Sidebar />
 
       <main className="flex-1 px-8 py-8">
-        <h1 className="text-2xl font-bold text-slate-900 mb-8">Доступные задачи</h1>
+        {/* Заголовок и кнопка для приюта */}
+        {isShelter ? (
+          <div className="flex items-center justify-between mb-8">
+            <h1 className="text-3xl font-bold tracking-tight text-slate-900">Задачи приюта</h1>
+            <button
+              onClick={() => navigate('/create-task')}
+              className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl transition-colors"
+            >
+              Создать задачу
+            </button>
+          </div>
+        ) : (
+          <h1 className="text-2xl font-bold text-slate-900 mb-8">
+            {isVolunteer ? 'Доступные задачи' : 'Мои задачи'}
+          </h1>
+        )}
 
         {loading ? (
           <div className="text-slate-400 text-sm">Загружаем задачи...</div>

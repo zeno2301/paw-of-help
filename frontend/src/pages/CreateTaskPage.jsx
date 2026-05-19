@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import Sidebar from '../components/Sidebar'
@@ -8,32 +9,23 @@ import api from '../api/client'
 import { AlertTriangle } from 'lucide-react'
 
 const TASK_TYPES = [
-  { value: 'CARE', label: 'Уход за животным' },
+  { value: 'CARE', label: 'Выгул собаки' },
+  { value: 'CARE_CAT', label: 'Уход за кошкой' },
   { value: 'TRANSPORT', label: 'Транспортировка' },
   { value: 'MEDICAL', label: 'Ветеринарная помощь' },
   { value: 'FOSTER', label: 'Передержка' },
-  { value: 'PHOTO', label: 'Груминг / Фото' },
-  { value: 'EVENT', label: 'Мероприятие' },
-  { value: 'FUNDRAISING', label: 'Сбор средств' },
-  { value: 'OTHER', label: 'Другое' },
-]
-
-const PRIORITIES = [
-  { value: 'URGENT', label: 'Срочно' },
-  { value: 'HIGH', label: 'Высокий' },
-  { value: 'NORMAL', label: 'Обычный' },
-  { value: 'LOW', label: 'Низкий' },
+  { value: 'PHOTO', label: 'Груминг' },
 ]
 
 const ANIMAL_TYPES = [
   { value: 'DOG', label: 'Собака' },
   { value: 'CAT', label: 'Кошка' },
-  { value: 'OTHER', label: 'Другое' },
 ]
 
 export default function CreateTaskPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const [descriptionError, setDescriptionError] = useState(false)
 
   const {
     register,
@@ -43,22 +35,29 @@ export default function CreateTaskPage() {
     formState: { errors, isSubmitting },
     setError,
   } = useForm({
-    defaultValues: { taskType: '', priority: 'NORMAL', animalType: '' },
+    defaultValues: { taskType: '', animalType: '' },
   })
 
   const isVolunteer = user?.role === 'VOLUNTEER'
 
   const onSubmit = async (data) => {
+    // Валидация описания
+    if (!data.description || data.description.trim() === '') {
+      setDescriptionError(true)
+      return
+    }
+    setDescriptionError(false)
+
     try {
       const payload = {
         title: data.title,
         description: data.description,
         taskType: data.taskType,
-        priority: data.priority,
         address: data.address,
         scheduledStart: data.scheduledStart
           ? new Date(data.scheduledStart).toISOString()
           : undefined,
+        animalType: data.animalType,
       }
       await api.post('/tasks', payload)
       navigate('/tasks')
@@ -69,6 +68,8 @@ export default function CreateTaskPage() {
     }
   }
 
+  const descriptionValue = watch('description')
+
   return (
     <div className="flex min-h-screen bg-slate-50" style={{ fontFamily: 'Inter, sans-serif' }}>
       <Sidebar />
@@ -76,7 +77,7 @@ export default function CreateTaskPage() {
       <main className="flex-1 px-8 py-8 flex flex-col items-center">
         <div className="w-full max-w-lg">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 text-center mb-6">
-            Создание задачи
+            Создать задачу
           </h1>
 
           {/* Предупреждение для волонтёра */}
@@ -92,17 +93,6 @@ export default function CreateTaskPage() {
 
           <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-8">
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-
-              {/* Название */}
-              <Field label="Название задачи">
-                <input
-                  type="text"
-                  placeholder="Например: Выгул собаки в парке"
-                  className={inputCls(errors.title)}
-                  {...register('title', { required: 'Введите название' })}
-                />
-                {errors.title && <Err>{errors.title.message}</Err>}
-              </Field>
 
               {/* Тип задачи */}
               <Field label="Тип задачи">
@@ -125,11 +115,25 @@ export default function CreateTaskPage() {
 
               {/* Описание */}
               <Field label="Описание">
-                <Textarea
-                  placeholder="Опишите детали задачи..."
-                  className={focusCls(errors.description)}
-                  {...register('description')}
-                />
+                <div className="relative">
+                  <Textarea
+                    placeholder="Опишите детали задачи..."
+                    className={`${focusCls(errors.description)} min-h-[120px] ${descriptionError ? 'border-red-300' : ''}`}
+                    {...register('description')}
+                    value={descriptionValue || ''}
+                    onChange={(e) => {
+                      setValue('description', e.target.value)
+                      if (descriptionError && e.target.value.trim() !== '') {
+                        setDescriptionError(false)
+                      }
+                    }}
+                  />
+                  {descriptionError && (
+                    <div className="absolute right-2 bottom-2 bg-black text-white text-xs px-2 py-1 rounded">
+                      Заполните это поле.
+                    </div>
+                  )}
+                </div>
               </Field>
 
               {/* Тип животного */}
@@ -149,34 +153,7 @@ export default function CreateTaskPage() {
                 </Select>
               </Field>
 
-              {/* Приоритет */}
-              <Field label="Приоритет">
-                <Select
-                  value={watch('priority')}
-                  onValueChange={(v) => setValue('priority', v)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Выберите приоритет" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PRIORITIES.map((p) => (
-                      <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-
-              {/* Адрес */}
-              <Field label="Адрес">
-                <input
-                  type="text"
-                  placeholder="Москва, ул. Примерная, 1"
-                  className={inputCls()}
-                  {...register('address')}
-                />
-              </Field>
-
-              {/* Дата */}
+              {/* Срок выполнения */}
               <Field label="Срок выполнения">
                 <input
                   type="date"
@@ -192,7 +169,7 @@ export default function CreateTaskPage() {
               <button
                 type="submit"
                 disabled={isSubmitting || isVolunteer}
-                className="w-full bg-[#00A84E] hover:bg-[#009944] text-white font-semibold text-base py-3 rounded-xl transition-colors disabled:opacity-50"
+                className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-base py-3 rounded-xl transition-colors disabled:opacity-50"
               >
                 {isSubmitting ? 'Создаём...' : 'Создать задачу'}
               </button>

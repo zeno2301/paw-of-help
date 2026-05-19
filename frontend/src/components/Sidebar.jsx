@@ -1,9 +1,41 @@
 import { NavLink } from 'react-router-dom'
-import { Home, User, ListTodo, PlusCircle, Sparkles, ClipboardList } from 'lucide-react'
+import { Home, User, ListTodo, PlusCircle, Sparkles, ClipboardList, Users } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { Avatar, AvatarFallback } from './ui/Avatar'
 
-const NAV_ITEMS = [
+const NAV_ITEMS_BY_ROLE = {
+  VOLUNTEER: [
+    { to: '/dashboard', label: 'Главная', icon: Home, end: true },
+    { to: '/profile', label: 'Профиль', icon: User },
+    { to: '/tasks', label: 'Задачи', icon: ListTodo },
+    { to: '/my-applications', label: 'Мои отклики', icon: ClipboardList },
+    { to: '/match', label: 'Подбор', icon: Sparkles },
+  ],
+  PET_OWNER: [
+    { to: '/dashboard', label: 'Главная', icon: Home, end: true },
+    { to: '/profile', label: 'Профиль', icon: User },
+    { to: '/tasks', label: 'Задачи', icon: ListTodo },
+    { to: '/create-task', label: 'Создать задачу', icon: PlusCircle },
+    { to: '/my-applications', label: 'Мои отклики', icon: ClipboardList },
+  ],
+  SHELTER_STAFF: [
+    { to: '/dashboard', label: 'Задачи приюта', icon: Home, end: true },
+    { to: '/profile', label: 'Профиль приюта', icon: User },
+    { to: '/tasks', label: 'Лента задач', icon: ListTodo },
+    { to: '/shelter-volunteers', label: 'Подбор волонтёров', icon: Users },
+    { to: '/create-task', label: 'Создать задачу', icon: PlusCircle },
+  ],
+  ADMIN: [
+    { to: '/dashboard', label: 'Главная', icon: Home, end: true },
+    { to: '/profile', label: 'Профиль', icon: User },
+    { to: '/tasks', label: 'Задачи', icon: ListTodo },
+    { to: '/create-task', label: 'Создать задачу', icon: PlusCircle },
+    { to: '/my-applications', label: 'Мои отклики', icon: ClipboardList },
+    { to: '/match', label: 'Подбор', icon: Sparkles },
+  ],
+}
+
+const DEFAULT_NAV_ITEMS = [
   { to: '/dashboard', label: 'Главная', icon: Home, end: true },
   { to: '/profile', label: 'Профиль', icon: User },
   { to: '/tasks', label: 'Задачи', icon: ListTodo },
@@ -26,6 +58,10 @@ export default function Sidebar() {
     ? user.fullName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
     : '?'
 
+  const navItems = user?.role && NAV_ITEMS_BY_ROLE[user.role]
+    ? NAV_ITEMS_BY_ROLE[user.role]
+    : DEFAULT_NAV_ITEMS
+
   return (
     <aside className="w-60 shrink-0 h-screen sticky top-0 flex flex-col bg-white border-r border-slate-100 px-4 py-6">
       {/* Логотип */}
@@ -35,7 +71,7 @@ export default function Sidebar() {
 
       {/* Навигация */}
       <nav className="flex flex-col gap-1 flex-1">
-        {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+        {navItems.map(({ to, label, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}
