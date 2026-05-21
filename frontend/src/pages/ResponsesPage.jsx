@@ -15,7 +15,7 @@ export default function ResponsesPage() {
 
   // Фильтруем отклики: показываем только те, которые адресованы текущему владельцу/приюту
   const myResponses = responses.filter(response => 
-    response.taskCreatorId === user?.id || response.taskCreatorId === 'unknown'
+    response.taskCreatorId === user?.id || response.taskCreatorId === 'unknown' || response.taskCreatorId === null
   )
 
   // Объединяем данные: для каждого отклика находим задачу, данные волонтёра берём из самого отклика

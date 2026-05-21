@@ -134,7 +134,7 @@ function AppProvider({ children }) {
           name: user?.fullName || 'Пользователь', 
           contact: user?.email || '' 
         },
-        creatorId: user?.id || 'unknown', // ID создателя задачи
+        createdById: user?.id || null, // ID создателя задачи
         address: newTask.address || 'Адрес не указан',
         scheduledStart: newTask.scheduledStart || newTask.deadline ? new Date(newTask.deadline).toISOString() : undefined,
         // Для совместимости с существующим кодом
@@ -186,7 +186,7 @@ function AppProvider({ children }) {
       id: Date.now(),
       taskId,
       taskTitle: task.title,
-      taskCreatorId: task.creatorId || task.author?.id || 'unknown',
+      taskCreatorId: task.createdById || task.author?.id || null,
       volunteerId: currentUser.id,
       volunteerName: currentUser.name || currentUser.fullName || 'Волонтёр',
       volunteerPhone: currentUser.phone || '',

@@ -16,6 +16,11 @@ export default function DashboardPage() {
   const isPetOwner = user?.role === 'PET_OWNER'
   const isCreator = isShelter || isPetOwner // Владельцы и приюты - создатели задач
 
+  // Для создателей задач показываем только свои задачи
+  const displayedTasks = isCreator
+    ? tasks.filter(task => task.createdById === user?.id)
+    : tasks
+
   return (
     <div className="flex min-h-screen bg-slate-50" style={{ fontFamily: 'Inter, sans-serif' }}>
       <Sidebar />
@@ -42,11 +47,11 @@ export default function DashboardPage() {
 
         {loading ? (
           <div className="text-slate-400 text-sm">Загружаем задачи...</div>
-        ) : tasks.length === 0 ? (
+        ) : displayedTasks.length === 0 ? (
           <p className="text-slate-400 text-sm">Задач пока нет</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {tasks.map((task) => (
+            {displayedTasks.map((task) => (
               <TaskCard 
                 key={task.id} 
                 task={task} 
