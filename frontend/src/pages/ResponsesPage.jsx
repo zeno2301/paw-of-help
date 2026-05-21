@@ -7,6 +7,12 @@ import { User, Phone, Mail, Bell, CheckCircle, XCircle, Calendar, PawPrint } fro
 import { useAuth } from '../context/AuthContext'
 import { getCreatedTaskApplications, updateApplicationStatus } from '../api/task'
 
+// Вспомогательная функция для нормализации статуса (регистронезависимая)
+const normalizeStatus = (status) => {
+  if (!status) return ''
+  return String(status).toUpperCase().trim()
+}
+
 export default function ResponsesPage() {
   const { user } = useAuth()
   const [applications, setApplications] = useState([])
@@ -31,6 +37,7 @@ export default function ResponsesPage() {
         if (data.length > 0) {
           console.log('First application:', data[0])
           console.log('Status of first:', data[0].status)
+          console.log('Normalized status:', normalizeStatus(data[0].status))
           console.log('Volunteer name:', data[0].volunteerName)
         }
       } else {
@@ -90,10 +97,24 @@ export default function ResponsesPage() {
     }
   }
 
-  // Группируем отклики по статусу (регистронезависимая проверка)
-  const pendingApplications = applications.filter(app => app.status?.toUpperCase() === 'PENDING')
-  const acceptedApplications = applications.filter(app => app.status?.toUpperCase() === 'ACCEPTED')
-  const rejectedApplications = applications.filter(app => app.status?.toUpperCase() === 'REJECTED')
+  // Группируем отклики по статусу (полностью регистронезависимая проверка)
+  const pendingApplications = applications.filter(app => {
+    if (!app || !app.status) return false
+    const currentStatus = normalizeStatus(app.status)
+    return currentStatus === 'PENDING'
+  })
+  
+  const acceptedApplications = applications.filter(app => {
+    if (!app || !app.status) return false
+    const currentStatus = normalizeStatus(app.status)
+    return currentStatus === 'ACCEPTED'
+  })
+  
+  const rejectedApplications = applications.filter(app => {
+    if (!app || !app.status) return false
+    const currentStatus = normalizeStatus(app.status)
+    return currentStatus === 'REJECTED'
+  })
 
   console.log('Filtered pending:', pendingApplications.length)
   console.log('Filtered accepted:', acceptedApplications.length)
@@ -269,8 +290,8 @@ function ApplicationCard({ application, onShowProfile, onAccept, onDecline, show
     ? new Date(application.createdAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
     : 'Дата не указана'
 
-  // Приводим статус к верхнему регистру для единообразия
-  const status = application.status?.toUpperCase()
+  // Нормализуем статус для единообразия
+  const status = normalizeStatus(application.status)
 
   return (
     <div className="flex flex-col bg-white border border-slate-100 rounded-xl shadow-sm p-5 gap-4">
@@ -284,6 +305,9 @@ function ApplicationCard({ application, onShowProfile, onAccept, onDecline, show
         <div className="flex-1">
           <h4 className="font-medium text-slate-900 text-sm">{application.volunteerName}</h4>
           <p className="text-slate-500 text-xs">Email: {application.volunteerEmail}</p>
+          {application.volunteerPhone && (
+            <p className="text-slate-500 text-xs">Телефон: {application.volunteerPhone}</p>
+          )}
           {application.taskTitle && (
             <p className="text-slate-500 text-xs mt-1">Задача: {application.taskTitle}</p>
           )}
