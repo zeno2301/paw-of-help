@@ -1,94 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Sidebar from '../components/Sidebar'
 import { Badge } from '../components/ui/Badge'
 import { Dialog, DialogContent } from '../components/ui/Dialog'
 import { Avatar, AvatarFallback } from '../components/ui/Avatar'
 import { User, Phone, Mail, Loader2 } from 'lucide-react'
-import api from '../api/client'
 import { useApp } from '../App'
 
-// Моковые данные волонтёров (используются только если в глобальном состоянии нет волонтёров)
-const MOCK_VOLUNTEERS = [
-  {
-    id: 1,
-    name: 'Анна Петрова',
-    rating: 4.8,
-    skills: ['Выгул собак', 'Уход за кошками', 'Транспортировка'],
-    about: 'Опытный волонтёр с большой любовью к животным. Помогаю приютам уже более 3 лет. Имею опыт работы с собаками и кошками разных пород и возрастов.',
-    contact: {
-      phone: '+7 (999) 123-45-67',
-      email: 'anna.petrova@example.com'
-    }
-  },
-  {
-    id: 2,
-    name: 'Иван Сидоров',
-    rating: 4.5,
-    skills: ['Ветеринарная помощь', 'Передержка'],
-    about: 'Студент ветеринарного факультета. Готов помогать с медицинскими процедурами и консультациями. Имею опыт работы в клинике.',
-    contact: {
-      phone: '+7 (999) 234-56-78',
-      email: 'ivan.sidorov@example.com'
-    }
-  },
-  {
-    id: 3,
-    name: 'Мария Иванова',
-    rating: 4.9,
-    skills: ['Груминг', 'Фото', 'Уход за кошками'],
-    about: 'Профессиональный фотограф и грумер. Делаю красивые фото животных для сайтов приютов, помогаю с уходом за шерстью.',
-    contact: {
-      phone: '+7 (999) 345-67-89',
-      email: 'maria.ivanova@example.com'
-    }
-  },
-  {
-    id: 4,
-    name: 'Петр Алексеев',
-    rating: 4.3,
-    skills: ['Транспортировка', 'Выгул собак', 'Ремонт'],
-    about: 'Водитель с собственным автомобилем. Помогаю с перевозкой животных к ветеринару и на передержку. Также могу помочь с мелким ремонтом в приютах.',
-    contact: {
-      phone: '+7 (999) 456-78-90',
-      email: 'petr.alekseev@example.com'
-    }
-  },
-]
-
 export default function ShelterVolunteersPage() {
-  const { volunteers, setVolunteers } = useApp()
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState(null)
+  const { volunteers } = useApp()
+  const [loading] = useState(false) // Загрузка не требуется, так как нет API
   const [selectedVolunteer, setSelectedVolunteer] = useState(null)
   const [showContactInfo, setShowContactInfo] = useState(false)
-
-  useEffect(() => {
-    // Если в глобальном состоянии уже есть волонтёры, не загружаем повторно
-    if (volunteers.length > 0) {
-      return
-    }
-    
-    // Сначала пытаемся загрузить волонтёров через API
-    const loadVolunteers = async () => {
-      setLoading(true)
-      try {
-        // Здесь можно добавить реальный запрос к API, когда он будет доступен
-        // const response = await api.get('/api/volunteers')
-        // setVolunteers(response.data)
-        
-        // Пока используем моковые данные
-        setVolunteers(MOCK_VOLUNTEERS)
-      } catch (err) {
-        setError(err.message)
-        // Если API недоступно, используем моковые данные
-        setVolunteers(MOCK_VOLUNTEERS)
-      } finally {
-        setLoading(false)
-      }
-    }
-    
-    loadVolunteers()
-  }, [volunteers.length, setVolunteers])
 
   const handleShowProfile = (volunteer) => {
     setSelectedVolunteer(volunteer)
@@ -113,10 +35,6 @@ export default function ShelterVolunteersPage() {
           <div className="flex items-center justify-center py-12">
             <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
             <span className="ml-3 text-slate-600">Загружаем волонтёров...</span>
-          </div>
-        ) : error ? (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-            <p className="text-red-700 text-sm">Не удалось загрузить список волонтёров: {error}</p>
           </div>
         ) : volunteers.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 gap-4">
@@ -163,14 +81,14 @@ export default function ShelterVolunteersPage() {
                 <Phone size={18} className="text-slate-500" />
                 <div>
                   <p className="text-sm text-slate-400">Телефон</p>
-                  <p className="text-base font-medium text-slate-900">{selectedVolunteer.contact.phone}</p>
+                  <p className="text-base font-medium text-slate-900">{selectedVolunteer.contact?.phone || 'Не указан'}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
                 <Mail size={18} className="text-slate-500" />
                 <div>
                   <p className="text-sm text-slate-400">Email</p>
-                  <p className="text-base font-medium text-slate-900">{selectedVolunteer.contact.email}</p>
+                  <p className="text-base font-medium text-slate-900">{selectedVolunteer.contact?.email || 'Не указан'}</p>
                 </div>
               </div>
               <button
