@@ -55,6 +55,7 @@ export function AuthProvider({ children }) {
     }
 
     navigate('/dashboard')
+    return data // Возвращаем данные регистрации
   }
 
   const updateUser = (data) => {

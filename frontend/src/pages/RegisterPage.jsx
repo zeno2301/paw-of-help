@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useApp } from '../App'
 import api from '../api/client'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '../components/ui/Select'
 import { Textarea } from '../components/ui/Textarea'
@@ -26,6 +27,7 @@ const ANIMAL_PREFS = [
 
 export default function RegisterPage() {
   const { register } = useAuth()
+  const { updateCurrentUser } = useApp()
 
   const [role, setRole] = useState('VOLUNTEER')
   const [form, setForm] = useState({
@@ -64,13 +66,32 @@ export default function RegisterPage() {
         ? form.organizationName
         : form.fullName || 'Пользователь'
 
-      await register(form.email, form.password, fullName, role, {
+      const registrationData = await register(form.email, form.password, fullName, role, {
         skillIds: selectedSkills.filter((id) => typeof id === 'number'),
         preferences: { ...animalPrefs },
         organizationName: form.organizationName,
         description: form.description,
         phone: form.phone,
       })
+
+      // Обновляем данные текущего пользователя в глобальном состоянии
+      if (role === 'VOLUNTEER') {
+        // Преобразуем ID навыков в названия навыков
+        const volunteerSkills = selectedSkills
+          .map(id => skills.find(s => s.id === id)?.name)
+          .filter(Boolean)
+
+        const volunteerData = {
+          id: registrationData.userId,
+          name: form.fullName || 'Волонтёр',
+          email: form.email,
+          phone: form.phone || '',
+          skills: volunteerSkills,
+          about: '', // Поле "О себе" не заполняется при регистрации
+          rating: 0, // Рейтинг по умолчанию
+        }
+        updateCurrentUser(volunteerData)
+      }
     } catch (err) {
       setError(err.response?.data?.error || 'Ошибка регистрации')
     } finally {

@@ -9,23 +9,30 @@ import { useAuth } from '../context/AuthContext'
 
 export default function ResponsesPage() {
   const { user } = useAuth()
-  const { responses, volunteers, tasks, updateResponseStatus } = useApp()
+  const { responses, tasks, updateResponseStatus } = useApp()
   const [selectedVolunteer, setSelectedVolunteer] = useState(null)
   const [showContactInfo, setShowContactInfo] = useState(false)
 
-  // Объединяем данные: для каждого отклика находим задачу и волонтёра
+  // Объединяем данные: для каждого отклика находим задачу, данные волонтёра берём из самого отклика
   const enrichedResponses = responses.map(response => {
     const task = tasks.find(t => t.id === response.taskId)
-    const volunteer = volunteers.find(v => v.id === response.volunteerId)
     return {
       ...response,
       task,
-      volunteer,
     }
-  }).filter(r => r.task && r.volunteer) // отфильтровываем отклики с отсутствующими данными
+  }).filter(r => r.task) // отфильтровываем отклики с отсутствующими задачами
 
-  const handleShowProfile = (volunteer) => {
-    setSelectedVolunteer(volunteer)
+  const handleShowProfile = (response) => {
+    // Создаём объект волонтёра из данных отклика
+    const volunteerData = {
+      name: response.volunteerName,
+      phone: response.volunteerPhone,
+      email: response.volunteerEmail,
+      skills: response.volunteerSkills || [],
+      about: response.volunteerAbout || '',
+      rating: response.volunteerRating || 0,
+    }
+    setSelectedVolunteer(volunteerData)
   }
 
   const handleShowContacts = () => {
@@ -123,7 +130,7 @@ export default function ResponsesPage() {
                 <ResponseCard
                   key={response.id}
                   response={response}
-                  onShowProfile={() => handleShowProfile(response.volunteer)}
+                  onShowProfile={() => handleShowProfile(response)}
                   onAccept={() => handleAccept(response.id)}
                   onDecline={() => handleDecline(response.id)}
                 />
@@ -141,7 +148,7 @@ export default function ResponsesPage() {
                 <ResponseCard
                   key={response.id}
                   response={response}
-                  onShowProfile={() => handleShowProfile(response.volunteer)}
+                  onShowProfile={() => handleShowProfile(response)}
                   showActions={false}
                 />
               ))}
@@ -158,7 +165,7 @@ export default function ResponsesPage() {
                 <ResponseCard
                   key={response.id}
                   response={response}
-                  onShowProfile={() => handleShowProfile(response.volunteer)}
+                  onShowProfile={() => handleShowProfile(response)}
                   showActions={false}
                 />
               ))}
@@ -188,14 +195,14 @@ export default function ResponsesPage() {
                 <Phone size={18} className="text-slate-500" />
                 <div>
                   <p className="text-sm text-slate-400">Телефон</p>
-                  <p className="text-base font-medium text-slate-900">{selectedVolunteer.contact.phone}</p>
+                  <p className="text-base font-medium text-slate-900">{selectedVolunteer.phone}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
                 <Mail size={18} className="text-slate-500" />
                 <div>
                   <p className="text-sm text-slate-400">Email</p>
-                  <p className="text-base font-medium text-slate-900">{selectedVolunteer.contact.email}</p>
+                  <p className="text-base font-medium text-slate-900">{selectedVolunteer.email}</p>
                 </div>
               </div>
               <button
@@ -213,13 +220,13 @@ export default function ResponsesPage() {
 }
 
 function ResponseCard({ response, onShowProfile, onAccept, onDecline, showActions = true }) {
-  const { task, volunteer, status } = response
+  const { task } = response
 
-  const formattedDate = task.scheduledStart
+  const formattedDate = task?.scheduledStart
     ? new Date(task.scheduledStart).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
     : 'Дата не указана'
 
-  const animalDisplay = task.animalType
+  const animalDisplay = task?.animalType
     ? task.animalType === 'DOG' ? 'Собака' : task.animalType === 'CAT' ? 'Кошка' : 'Другое'
     : null
 
@@ -228,14 +235,14 @@ function ResponseCard({ response, onShowProfile, onAccept, onDecline, showAction
       {/* Заголовок задачи */}
       <div>
         <Badge className="bg-blue-50 text-blue-600 mb-2">
-          {task.taskType === 'CARE' ? 'Уход' :
-           task.taskType === 'TRANSPORT' ? 'Транспортировка' :
-           task.taskType === 'FOSTER' ? 'Передержка' :
-           task.taskType === 'MEDICAL' ? 'Ветеринарная помощь' :
-           task.taskType === 'PHOTO' ? 'Фото' : task.taskType}
+          {task?.taskType === 'CARE' ? 'Уход' :
+           task?.taskType === 'TRANSPORT' ? 'Транспортировка' :
+           task?.taskType === 'FOSTER' ? 'Передержка' :
+           task?.taskType === 'MEDICAL' ? 'Ветеринарная помощь' :
+           task?.taskType === 'PHOTO' ? 'Фото' : task?.taskType || 'Задача'}
         </Badge>
-        <h3 className="font-semibold text-slate-900 text-base leading-snug">{task.title}</h3>
-        {task.description && (
+        <h3 className="font-semibold text-slate-900 text-base leading-snug">{task?.title || 'Задача'}</h3>
+        {task?.description && (
           <p className="text-slate-500 text-sm leading-relaxed line-clamp-2 mt-2">{task.description}</p>
         )}
       </div>
@@ -262,8 +269,8 @@ function ResponseCard({ response, onShowProfile, onAccept, onDecline, showAction
           </AvatarFallback>
         </Avatar>
         <div className="flex-1">
-          <h4 className="font-medium text-slate-900 text-sm">{volunteer.name}</h4>
-          <p className="text-slate-500 text-xs">Рейтинг: {volunteer.rating.toFixed(1)}</p>
+          <h4 className="font-medium text-slate-900 text-sm">{response.volunteerName}</h4>
+          <p className="text-slate-500 text-xs">Навыки: {response.volunteerSkills?.length || 0}</p>
         </div>
         <button
           onClick={onShowProfile}
@@ -274,7 +281,7 @@ function ResponseCard({ response, onShowProfile, onAccept, onDecline, showAction
       </div>
 
       {/* Действия (только для ожидающих откликов) */}
-      {showActions && status === 'pending' && (
+      {showActions && response.status === 'pending' && (
         <div className="flex gap-3 pt-3 border-t border-slate-100">
           <button
             onClick={onAccept}
@@ -293,9 +300,9 @@ function ResponseCard({ response, onShowProfile, onAccept, onDecline, showAction
 
       {/* Статус (для принятых/отклонённых) */}
       {!showActions && (
-        <div className={`pt-3 border-t border-slate-100 ${status === 'accepted' ? 'text-emerald-600' : 'text-red-600'}`}>
+        <div className={`pt-3 border-t border-slate-100 ${response.status === 'accepted' ? 'text-emerald-600' : 'text-red-600'}`}>
           <div className="flex items-center gap-2">
-            {status === 'accepted' ? (
+            {response.status === 'accepted' ? (
               <>
                 <CheckCircle size={16} />
                 <span className="text-sm font-medium">Принято</span>
@@ -327,27 +334,31 @@ function VolunteerProfileDetails({ volunteer, onShowContacts }) {
         </Avatar>
         <div>
           <h3 className="text-xl font-bold text-slate-900">{volunteer.name}</h3>
-          <StarRating value={volunteer.rating} />
+          <StarRating value={volunteer.rating || 0} />
         </div>
       </div>
 
       {/* Навыки */}
-      <div>
-        <p className="text-sm font-medium text-slate-900 mb-2">Навыки</p>
-        <div className="flex flex-wrap gap-2">
-          {volunteer.skills.map((skill, idx) => (
-            <Badge key={idx} className="bg-green-50 text-green-700 border-green-200">
-              {skill}
-            </Badge>
-          ))}
+      {volunteer.skills && volunteer.skills.length > 0 && (
+        <div>
+          <p className="text-sm font-medium text-slate-900 mb-2">Навыки</p>
+          <div className="flex flex-wrap gap-2">
+            {volunteer.skills.map((skill, idx) => (
+              <Badge key={idx} className="bg-green-50 text-green-700 border-green-200">
+                {skill}
+              </Badge>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* О себе */}
-      <div>
-        <p className="text-sm font-medium text-slate-900 mb-2">О себе</p>
-        <p className="text-sm text-slate-600 leading-relaxed">{volunteer.about}</p>
-      </div>
+      {volunteer.about && (
+        <div>
+          <p className="text-sm font-medium text-slate-900 mb-2">О себе</p>
+          <p className="text-sm text-slate-600 leading-relaxed">{volunteer.about}</p>
+        </div>
+      )}
 
       {/* Кнопка показа контактов */}
       <button

@@ -82,7 +82,7 @@ const DEFAULT_SHELTER_PROFILE = {
   description: 'Официальный приют для бездомных животных. Мы помогаем найти дом каждому питомцу и обеспечиваем качественный уход.',
 }
 
-// Моковые волонтёры для инициализации
+// Моковые волонтёры для инициализации (только для страницы подбора волонтёров)
 const INITIAL_VOLUNTEERS = [
   {
     id: 1,
@@ -131,20 +131,7 @@ const INITIAL_VOLUNTEERS = [
 ]
 
 // Моковые отклики для инициализации
-const INITIAL_RESPONSES = [
-  {
-    id: 1,
-    taskId: 1,
-    volunteerId: 1,
-    status: 'pending',
-  },
-  {
-    id: 2,
-    taskId: 2,
-    volunteerId: 2,
-    status: 'pending',
-  },
-]
+const INITIAL_RESPONSES = []
 
 // Создаём контекст для глобального состояния приложения
 const AppContext = createContext(null)
@@ -170,11 +157,14 @@ function AppProvider({ children }) {
   const [shelterProfileLoading, setShelterProfileLoading] = useState(false)
   const [shelterProfileError, setShelterProfileError] = useState(null)
 
-  // Глобальное состояние волонтёров
+  // Глобальное состояние волонтёров (для страницы подбора волонтёров)
   const [volunteers, setVolunteers] = useState(INITIAL_VOLUNTEERS)
 
   // Глобальное состояние откликов
   const [responses, setResponses] = useState(INITIAL_RESPONSES)
+
+  // Глобальное состояние текущего пользователя (волонтёра)
+  const [currentUser, setCurrentUser] = useState(null)
 
   // Загрузка задач при монтировании
   useEffect(() => {
@@ -274,19 +264,31 @@ function AppProvider({ children }) {
     }
   }
 
-  // Функция для добавления волонтёра
-  const addVolunteer = (volunteer) => {
-    setVolunteers(prev => [...prev, volunteer])
+  // Функция для обновления данных текущего пользователя (волонтёра)
+  const updateCurrentUser = (userData) => {
+    setCurrentUser(prev => ({ ...prev, ...userData }))
   }
 
-  // Функция для добавления отклика
-  const addResponse = (response) => {
+  // Функция для добавления отклика на задачу
+  const addResponse = (taskId) => {
+    if (!currentUser) {
+      console.error('Cannot add response: currentUser is not set')
+      return null
+    }
+
     const newResponse = {
       id: Date.now(),
-      ...response,
+      taskId,
+      volunteerId: currentUser.id,
+      volunteerName: currentUser.name || currentUser.fullName || 'Волонтёр',
+      volunteerPhone: currentUser.phone || '',
+      volunteerEmail: currentUser.email || '',
+      volunteerSkills: currentUser.skills || [],
+      volunteerAbout: currentUser.about || '',
       status: 'pending',
     }
-    setResponses(prev => [...prev, newResponse])
+
+    setResponses(prev => [newResponse, ...prev])
     return newResponse
   }
 
@@ -309,12 +311,13 @@ function AppProvider({ children }) {
     addTask,
     volunteers,
     setVolunteers,
-    addVolunteer,
     responses,
     setResponses,
     addResponse,
     updateResponseStatus,
-  }), [tasks, tasksLoading, tasksError, shelterProfile, shelterProfileLoading, shelterProfileError, volunteers, responses])
+    currentUser,
+    updateCurrentUser,
+  }), [tasks, tasksLoading, tasksError, shelterProfile, shelterProfileLoading, shelterProfileError, volunteers, responses, currentUser])
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }

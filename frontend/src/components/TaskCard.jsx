@@ -42,13 +42,8 @@ export default function TaskCard({
       setApplied(true)
       onApplied?.()
       
-      // Добавляем отклик в глобальное состояние
-      // В реальном приложении volunteerId должен быть ID текущего пользователя-волонтёра
-      // Сейчас используем первого волонтёра из моковых данных (id: 1) для демонстрации
-      addResponse({
-        taskId: task.id,
-        volunteerId: 1, // TODO: заменить на реальный ID волонтёра
-      })
+      // Добавляем отклик в глобальное состояние с данными текущего пользователя
+      addResponse(task.id)
     } catch (err) {
       // Если уже откликнулся (400) — помечаем как applied
       if (err.response?.status === 400) {
