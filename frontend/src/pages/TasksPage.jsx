@@ -1,21 +1,9 @@
 import { useState } from 'react'
 import Sidebar from '../components/Sidebar'
-import { Badge } from '../components/ui/Badge'
+import TaskCard from '../components/TaskCard'
 import { Dialog, DialogContent } from '../components/ui/Dialog'
 import { useApp } from '../App'
-import { PawPrint, Calendar, Phone, User, Building2, MapPin, Loader2 } from 'lucide-react'
-
-const TASK_TYPE_LABELS = {
-  MEDICAL: 'Ветеринарная помощь',
-  TRANSPORT: 'Транспортировка',
-  FOSTER: 'Передержка',
-  CARE: 'Уход',
-  EVENT: 'Мероприятие',
-  REPAIR: 'Ремонт',
-  PHOTO: 'Фото',
-  FUNDRAISING: 'Сбор средств',
-  OTHER: 'Другое',
-}
+import { Phone, User, Building2, MapPin, Calendar, Loader2 } from 'lucide-react'
 
 const FILTER_OPTIONS = [
   { label: 'Все', value: '' },
@@ -86,7 +74,12 @@ export default function TasksPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filtered.map((task) => (
-              <TaskCard key={task.id} task={task} onDetails={() => setSelectedTask(task)} />
+              <TaskCard 
+                key={task.id} 
+                task={task} 
+                onDetails={() => setSelectedTask(task)}
+                variant="volunteer"
+              />
             ))}
           </div>
         )}
@@ -98,51 +91,6 @@ export default function TasksPage() {
           {selectedTask && <TaskDetails task={selectedTask} />}
         </DialogContent>
       </Dialog>
-    </div>
-  )
-}
-
-function TaskCard({ task, onDetails }) {
-  const formattedDate = task.scheduledStart
-    ? new Date(task.scheduledStart).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
-    : 'Дата не указана'
-
-  return (
-    <div className="flex flex-col bg-white border border-slate-100 rounded-xl shadow-sm p-5 gap-3">
-      <Badge className="bg-blue-50 text-blue-600 self-start">
-        {TASK_TYPE_LABELS[task.taskType] ?? task.taskType}
-      </Badge>
-
-      <div className="flex flex-col gap-1 flex-1">
-        <h3 className="font-semibold text-slate-900 text-sm leading-snug">{task.title}</h3>
-        <p className="text-slate-500 text-xs leading-relaxed line-clamp-3">{task.description}</p>
-      </div>
-
-      <div className="flex items-center gap-4 text-xs text-slate-400">
-        {task.animalId && (
-          <span className="flex items-center gap-1">
-            <PawPrint size={13} />
-            Животное #{task.animalId}
-          </span>
-        )}
-        <span className="flex items-center gap-1">
-          <Calendar size={13} />
-          {formattedDate}
-        </span>
-        {task.address && (
-          <span className="flex items-center gap-1">
-            <MapPin size={13} />
-            <span className="truncate max-w-[120px]">{task.address}</span>
-          </span>
-        )}
-      </div>
-
-      <button
-        onClick={onDetails}
-        className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors"
-      >
-        Подробнее
-      </button>
     </div>
   )
 }

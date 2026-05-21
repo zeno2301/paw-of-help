@@ -3,63 +3,7 @@ import Sidebar from '../components/Sidebar'
 import TaskCard from '../components/TaskCard'
 import { useAuth } from '../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
-import { PawPrint, Calendar } from 'lucide-react'
-import { Badge } from '../components/ui/Badge'
 import { useApp } from '../App'
-
-// Маппинг типов задач для приюта (точные названия как в требованиях)
-const SHELTER_TASK_TYPE_LABELS = {
-  MEDICAL: 'Ветеринарная помощь',
-  TRANSPORT: 'Транспортировка',
-  FOSTER: 'Передержка',
-  CARE: 'Уход',
-  EVENT: 'Мероприятие',
-  REPAIR: 'Ремонт',
-  PHOTO: 'Фото',
-  FUNDRAISING: 'Сбор средств',
-  OTHER: 'Другое',
-}
-
-// Компонент карточки задачи для приюта (без кнопок, с новым футером)
-function ShelterTaskCard({ task }) {
-  const formattedDate = task.scheduledStart
-    ? new Date(task.scheduledStart).toISOString().split('T')[0] // Формат ГГГГ-ММ-ДД
-    : 'Дата не указана'
-
-  return (
-    <div className="flex flex-col bg-white border border-slate-100 rounded-xl shadow-sm p-5 gap-3">
-      {/* Бейдж с типом задачи */}
-      <Badge className="bg-blue-50 text-blue-600 self-start">
-        {SHELTER_TASK_TYPE_LABELS[task.taskType] ?? task.taskType}
-      </Badge>
-
-      {/* Заголовок и описание */}
-      <div className="flex flex-col gap-1">
-        <h3 className="font-semibold text-slate-900 text-sm leading-snug">{task.title}</h3>
-        {task.description && (
-          <p className="text-slate-500 text-xs leading-relaxed line-clamp-3">{task.description}</p>
-        )}
-      </div>
-
-      {/* Футер с иконками в один ряд */}
-      <div className="flex items-center justify-between text-xs text-slate-400 pt-2">
-        {/* Слева: иконка лапки + тип животного */}
-        {task.animalId && (
-          <span className="flex items-center gap-1">
-            <PawPrint size={13} />
-            Животное #{task.animalId}
-          </span>
-        )}
-        
-        {/* Справа: иконка календаря + дата */}
-        <span className="flex items-center gap-1">
-          <Calendar size={13} />
-          {formattedDate}
-        </span>
-      </div>
-    </div>
-  )
-}
 
 export default function DashboardPage() {
   const { user } = useAuth()
@@ -70,16 +14,19 @@ export default function DashboardPage() {
   const isShelter = user?.role === 'SHELTER_STAFF'
   const isVolunteer = user?.role === 'VOLUNTEER'
   const isPetOwner = user?.role === 'PET_OWNER'
+  const isCreator = isShelter || isPetOwner // Владельцы и приюты - создатели задач
 
   return (
     <div className="flex min-h-screen bg-slate-50" style={{ fontFamily: 'Inter, sans-serif' }}>
       <Sidebar />
 
       <main className="flex-1 px-8 py-8">
-        {/* Заголовок и кнопка для приюта */}
-        {isShelter ? (
+        {/* Заголовок и кнопка для создателей задач (приюты и владельцы) */}
+        {isCreator ? (
           <div className="flex items-center justify-between mb-8">
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900">Задачи приюта</h1>
+            <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+              {isShelter ? 'Задачи приюта' : 'Мои задачи'}
+            </h1>
             <button
               onClick={() => navigate('/create-task')}
               className="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl transition-colors"
@@ -99,13 +46,13 @@ export default function DashboardPage() {
           <p className="text-slate-400 text-sm">Задач пока нет</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {tasks.map((task) =>
-              isShelter ? (
-                <ShelterTaskCard key={task.id} task={task} />
-              ) : (
-                <TaskCard key={task.id} task={task} />
-              )
-            )}
+            {tasks.map((task) => (
+              <TaskCard 
+                key={task.id} 
+                task={task} 
+                variant={isCreator ? 'creator' : 'volunteer'}
+              />
+            ))}
           </div>
         )}
       </main>

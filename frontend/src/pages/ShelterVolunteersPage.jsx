@@ -6,6 +6,54 @@ import { Avatar, AvatarFallback } from '../components/ui/Avatar'
 import { User, Phone, Mail, Loader2 } from 'lucide-react'
 import api from '../api/client'
 
+// Моковые данные волонтёров
+const MOCK_VOLUNTEERS = [
+  {
+    id: 1,
+    name: 'Анна Петрова',
+    rating: 4.8,
+    skills: ['Выгул собак', 'Уход за кошками', 'Транспортировка'],
+    about: 'Опытный волонтёр с большой любовью к животным. Помогаю приютам уже более 3 лет. Имею опыт работы с собаками и кошками разных пород и возрастов.',
+    contact: {
+      phone: '+7 (999) 123-45-67',
+      email: 'anna.petrova@example.com'
+    }
+  },
+  {
+    id: 2,
+    name: 'Иван Сидоров',
+    rating: 4.5,
+    skills: ['Ветеринарная помощь', 'Передержка'],
+    about: 'Студент ветеринарного факультета. Готов помогать с медицинскими процедурами и консультациями. Имею опыт работы в клинике.',
+    contact: {
+      phone: '+7 (999) 234-56-78',
+      email: 'ivan.sidorov@example.com'
+    }
+  },
+  {
+    id: 3,
+    name: 'Мария Иванова',
+    rating: 4.9,
+    skills: ['Груминг', 'Фото', 'Уход за кошками'],
+    about: 'Профессиональный фотограф и грумер. Делаю красивые фото животных для сайтов приютов, помогаю с уходом за шерстью.',
+    contact: {
+      phone: '+7 (999) 345-67-89',
+      email: 'maria.ivanova@example.com'
+    }
+  },
+  {
+    id: 4,
+    name: 'Петр Алексеев',
+    rating: 4.3,
+    skills: ['Транспортировка', 'Выгул собак', 'Ремонт'],
+    about: 'Водитель с собственным автомобилем. Помогаю с перевозкой животных к ветеринару и на передержку. Также могу помочь с мелким ремонтом в приютах.',
+    contact: {
+      phone: '+7 (999) 456-78-90',
+      email: 'petr.alekseev@example.com'
+    }
+  },
+]
+
 export default function ShelterVolunteersPage() {
   const [volunteers, setVolunteers] = useState([])
   const [loading, setLoading] = useState(true)
@@ -14,13 +62,25 @@ export default function ShelterVolunteersPage() {
   const [showContactInfo, setShowContactInfo] = useState(false)
 
   useEffect(() => {
-    // Временная заглушка: нет API для списка волонтёров
-    // Можно было бы использовать /api/tasks/{id}/matches, но нужен ID задачи
-    // Показываем пустой список
-    setLoading(false)
-    setVolunteers([])
-    // В будущем можно добавить реальный запрос
-    // api.get('/api/volunteers').then(...).catch(...)
+    // Сначала пытаемся загрузить волонтёров через API
+    const loadVolunteers = async () => {
+      try {
+        // Здесь можно добавить реальный запрос к API, когда он будет доступен
+        // const response = await api.get('/api/volunteers')
+        // setVolunteers(response.data)
+        
+        // Пока используем моковые данные
+        setVolunteers(MOCK_VOLUNTEERS)
+      } catch (err) {
+        setError(err.message)
+        // Если API недоступно, используем моковые данные
+        setVolunteers(MOCK_VOLUNTEERS)
+      } finally {
+        setLoading(false)
+      }
+    }
+    
+    loadVolunteers()
   }, [])
 
   const handleShowProfile = (volunteer) => {

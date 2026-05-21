@@ -15,10 +15,17 @@ const TASK_TYPE_LABELS = {
   OTHER: 'Другое',
 }
 
+const ANIMAL_TYPE_LABELS = { DOG: 'Собака', CAT: 'Кошка', OTHER: 'Другое' }
+
 // Глобальный кэш уже отправленных откликов чтобы не дублировать запросы
 const appliedCache = new Set()
 
-export default function TaskCard({ task, onApplied }) {
+export default function TaskCard({ 
+  task, 
+  onApplied, 
+  onDetails,
+  variant = 'volunteer' // 'volunteer' или 'creator'
+}) {
   const [loading, setLoading] = useState(false)
   const [applied, setApplied] = useState(appliedCache.has(task.id))
 
@@ -45,8 +52,20 @@ export default function TaskCard({ task, onApplied }) {
     ? new Date(task.scheduledStart).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
     : 'Дата не указана'
 
+  // Определяем тип животного для отображения
+  const animalDisplay = task.animalType 
+    ? ANIMAL_TYPE_LABELS[task.animalType] || 'Животное'
+    : task.animalId 
+      ? `Животное #${task.animalId}`
+      : null
+
+  // Определяем, какую кнопку показывать
+  const showDetailsButton = !!onDetails
+  const showApplyButton = variant === 'volunteer' && !showDetailsButton
+  const showNoButton = variant === 'creator'
+
   return (
-    <div className="flex flex-col bg-white border border-slate-100 rounded-xl shadow-sm p-5 gap-3">
+    <div className={`flex flex-col bg-white border border-slate-100 rounded-xl shadow-sm p-5 gap-3 ${showNoButton ? 'min-h-0' : ''}`}>
       <div>
         <Badge className="bg-blue-50 text-blue-600">
           {TASK_TYPE_LABELS[task.taskType] ?? task.taskType}
@@ -60,26 +79,43 @@ export default function TaskCard({ task, onApplied }) {
         )}
       </div>
 
-      <div className="flex items-center gap-4 text-xs text-slate-400">
-        {task.animalId && (
+      {/* Строка с иконками - для всех карточек */}
+      <div className={`flex items-center ${showNoButton ? 'justify-between' : 'gap-4'} text-xs text-slate-400`}>
+        {/* Слева: иконка лапки + тип животного */}
+        {animalDisplay && (
           <span className="flex items-center gap-1">
             <PawPrint size={13} />
-            Животное #{task.animalId}
+            {animalDisplay}
           </span>
         )}
+        
+        {/* Справа: иконка календаря + дата */}
         <span className="flex items-center gap-1">
           <Calendar size={13} />
           {formattedDate}
         </span>
       </div>
 
-      <button
-        onClick={handleApply}
-        disabled={loading || applied}
-        className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors disabled:opacity-50"
-      >
-        {applied ? 'Отклик отправлен ✓' : loading ? 'Отправляем...' : 'Откликнуться'}
-      </button>
+      {/* Кнопка "Подробнее" - если передан onDetails */}
+      {showDetailsButton && (
+        <button
+          onClick={() => onDetails(task)}
+          className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors"
+        >
+          Подробнее
+        </button>
+      )}
+
+      {/* Кнопка отклика - только для волонтёров без onDetails */}
+      {showApplyButton && (
+        <button
+          onClick={handleApply}
+          disabled={loading || applied}
+          className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors disabled:opacity-50"
+        >
+          {applied ? 'Отклик отправлен ✓' : loading ? 'Отправляем...' : 'Откликнуться'}
+        </button>
+      )}
     </div>
   )
 }
