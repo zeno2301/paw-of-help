@@ -1,61 +1,27 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Sidebar from '../components/Sidebar'
 import { Badge } from '../components/ui/Badge'
 import { Dialog, DialogContent } from '../components/ui/Dialog'
 import { Avatar, AvatarFallback } from '../components/ui/Avatar'
-import { User, Phone, Mail } from 'lucide-react'
-
-// Моковые данные волонтёров
-const MOCK_VOLUNTEERS = [
-  {
-    id: 1,
-    name: 'Анна Петрова',
-    rating: 4.8,
-    skills: ['Выгул собак', 'Уход за кошками', 'Транспортировка'],
-    about: 'Опытный волонтёр с большой любовью к животным. Помогаю приютам уже более 3 лет. Имею опыт работы с собаками и кошками разных пород и возрастов.',
-    contact: {
-      phone: '+7 (999) 123-45-67',
-      email: 'anna.petrova@example.com'
-    }
-  },
-  {
-    id: 2,
-    name: 'Иван Сидоров',
-    rating: 4.5,
-    skills: ['Ветеринарная помощь', 'Передержка'],
-    about: 'Студент ветеринарного факультета. Готов помогать с медицинскими процедурами и консультациями. Имею опыт работы в клинике.',
-    contact: {
-      phone: '+7 (999) 234-56-78',
-      email: 'ivan.sidorov@example.com'
-    }
-  },
-  {
-    id: 3,
-    name: 'Мария Иванова',
-    rating: 4.9,
-    skills: ['Груминг', 'Фото', 'Уход за кошками'],
-    about: 'Профессиональный фотограф и грумер. Делаю красивые фото животных для сайтов приютов, помогаю с уходом за шерстью.',
-    contact: {
-      phone: '+7 (999) 345-67-89',
-      email: 'maria.ivanova@example.com'
-    }
-  },
-  {
-    id: 4,
-    name: 'Петр Алексеев',
-    rating: 4.3,
-    skills: ['Транспортировка', 'Выгул собак', 'Ремонт'],
-    about: 'Водитель с собственным автомобилем. Помогаю с перевозкой животных к ветеринару и на передержку. Также могу помочь с мелким ремонтом в приютах.',
-    contact: {
-      phone: '+7 (999) 456-78-90',
-      email: 'petr.alekseev@example.com'
-    }
-  },
-]
+import { User, Phone, Mail, Loader2 } from 'lucide-react'
+import api from '../api/client'
 
 export default function ShelterVolunteersPage() {
+  const [volunteers, setVolunteers] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
   const [selectedVolunteer, setSelectedVolunteer] = useState(null)
   const [showContactInfo, setShowContactInfo] = useState(false)
+
+  useEffect(() => {
+    // Временная заглушка: нет API для списка волонтёров
+    // Можно было бы использовать /api/tasks/{id}/matches, но нужен ID задачи
+    // Показываем пустой список
+    setLoading(false)
+    setVolunteers([])
+    // В будущем можно добавить реальный запрос
+    // api.get('/api/volunteers').then(...).catch(...)
+  }, [])
 
   const handleShowProfile = (volunteer) => {
     setSelectedVolunteer(volunteer)
@@ -76,15 +42,37 @@ export default function ShelterVolunteersPage() {
       <main className="flex-1 px-8 py-8">
         <h1 className="text-3xl font-bold tracking-tight text-slate-900 mb-8">Подбор волонтёров</h1>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {MOCK_VOLUNTEERS.map((volunteer) => (
-            <VolunteerCard
-              key={volunteer.id}
-              volunteer={volunteer}
-              onShowProfile={() => handleShowProfile(volunteer)}
-            />
-          ))}
-        </div>
+        {loading ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
+            <span className="ml-3 text-slate-600">Загружаем волонтёров...</span>
+          </div>
+        ) : error ? (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+            <p className="text-red-700 text-sm">Не удалось загрузить список волонтёров: {error}</p>
+          </div>
+        ) : volunteers.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-24 gap-4">
+            <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center">
+              <User size={28} className="text-slate-400" />
+            </div>
+            <p className="text-slate-500 text-base font-medium text-center max-w-xs">
+              Функциональность подбора волонтёров находится в разработке.
+              <br />
+              Скоро здесь появится список волонтёров, подходящих для ваших задач.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {volunteers.map((volunteer) => (
+              <VolunteerCard
+                key={volunteer.id}
+                volunteer={volunteer}
+                onShowProfile={() => handleShowProfile(volunteer)}
+              />
+            ))}
+          </div>
+        )}
       </main>
 
       {/* Модальное окно профиля волонтёра */}

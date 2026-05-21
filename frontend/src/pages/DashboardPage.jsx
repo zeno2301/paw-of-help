@@ -1,27 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Sidebar from '../components/Sidebar'
 import TaskCard from '../components/TaskCard'
-import api from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
 import { PawPrint, Calendar } from 'lucide-react'
 import { Badge } from '../components/ui/Badge'
+import { useApp } from '../App'
 
 // Маппинг типов задач для приюта (точные названия как в требованиях)
 const SHELTER_TASK_TYPE_LABELS = {
   MEDICAL: 'Ветеринарная помощь',
   TRANSPORT: 'Транспортировка',
   FOSTER: 'Передержка',
-  CARE: 'Выгул собаки',
-  CARE_CAT: 'Уход за кошкой',
+  CARE: 'Уход',
   EVENT: 'Мероприятие',
   REPAIR: 'Ремонт',
-  PHOTO: 'Груминг',
+  PHOTO: 'Фото',
   FUNDRAISING: 'Сбор средств',
   OTHER: 'Другое',
 }
-
-const ANIMAL_TYPE_LABELS = { DOG: 'Собака', CAT: 'Кошка', OTHER: 'Другое' }
 
 // Компонент карточки задачи для приюта (без кнопок, с новым футером)
 function ShelterTaskCard({ task }) {
@@ -47,10 +44,10 @@ function ShelterTaskCard({ task }) {
       {/* Футер с иконками в один ряд */}
       <div className="flex items-center justify-between text-xs text-slate-400 pt-2">
         {/* Слева: иконка лапки + тип животного */}
-        {task.animalType && (
+        {task.animalId && (
           <span className="flex items-center gap-1">
             <PawPrint size={13} />
-            {ANIMAL_TYPE_LABELS[task.animalType] ?? 'Животное'}
+            Животное #{task.animalId}
           </span>
         )}
         
@@ -67,15 +64,8 @@ function ShelterTaskCard({ task }) {
 export default function DashboardPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
-  const [tasks, setTasks] = useState([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    api.get('/tasks')
-      .then((r) => setTasks(r.data))
-      .catch(() => setTasks([]))
-      .finally(() => setLoading(false))
-  }, [])
+  const { tasks } = useApp()
+  const [loading] = useState(false) // Теперь задачи загружаются из глобального состояния
 
   const isShelter = user?.role === 'SHELTER_STAFF'
   const isVolunteer = user?.role === 'VOLUNTEER'

@@ -5,6 +5,7 @@ import StarRating from '../components/StarRating'
 import { Checkbox } from '../components/ui/Checkbox'
 import api from '../api/client'
 import { useAuth } from '../context/AuthContext'
+import { useApp } from '../App'
 
 const ANIMAL_PREFS = [
   { label: 'Кошки', key: 'worksWithCats' },
@@ -13,6 +14,7 @@ const ANIMAL_PREFS = [
 
 export default function ProfilePage() {
   const { user, updateUser } = useAuth()
+  const { shelterProfile, shelterProfileLoading, shelterProfileError, updateShelterProfile } = useApp()
   const [profile, setProfile] = useState(null)
   const [allSkills, setAllSkills] = useState([])
   const [selectedSkills, setSelectedSkills] = useState([])
@@ -34,25 +36,14 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (isShelter) {
-      // Загружаем данные приюта
-      api.get('/me/shelter')
-        .then((res) => {
-          const shelterData = res.data
-          reset({
-            email: user?.email || '',
-            organizationName: shelterData?.name || '',
-            description: shelterData?.description || '',
-          })
-        })
-        .catch(() => {
-          reset({
-            email: user?.email || '',
-            organizationName: '',
-            description: '',
-          })
-        })
+      // Используем глобальное состояние профиля приюта
+      reset({
+        email: user?.email || '',
+        organizationName: shelterProfile?.name || '',
+        description: shelterProfile?.description || '',
+      })
     } else {
-      // Загружаем общий профиль для волонтёров и владельцев
+      // Загружаем общий профиль для волонтёров и владельцев через API
       Promise.all([api.get('/me'), api.get('/skills')])
         .then(([meRes, skillsRes]) => {
           const p = meRes.data
@@ -67,7 +58,7 @@ export default function ProfilePage() {
         })
         .catch(() => {})
     }
-  }, [reset, user, isShelter])
+  }, [reset, user, isShelter, shelterProfile])
 
   const toggleSkill = (id) =>
     setSelectedSkills((prev) =>
@@ -80,13 +71,19 @@ export default function ProfilePage() {
     setSaveError('')
     try {
       if (isShelter) {
-        // Сохраняем данные приюта
-        await api.patch('/me/shelter', {
+        // Сохраняем данные приюта через API
+        const updatedProfile = {
           name: data.organizationName,
           description: data.description,
-        })
+          // email не обновляется через этот endpoint
+        }
+        await updateShelterProfile(updatedProfile)
+        
+        // Обновляем имя пользователя в контексте аутентификации
+        updateUser({ fullName: data.organizationName })
+        
       } else {
-        // Сохраняем общий профиль
+        // Сохраняем общий профиль через API
         const payload = {
           fullName: data.fullName,
           preferences: isVolunteer ? animalPrefs : undefined,
@@ -124,6 +121,25 @@ export default function ProfilePage() {
             Редактирование профиля
           </h1>
 
+          {/* Состояние загрузки профиля приюта */}
+          {isShelter && shelterProfileLoading && (
+            <div className="mb-4 text-slate-500 text-sm">Загружаем профиль приюта...</div>
+          )}
+
+          {/* Ошибка загрузки профиля приюта */}
+          {isShelter && shelterProfileError && (
+            <div className="mb-4 bg-red-50 border border-red-200 rounded-lg p-3">
+              <p className="text-red-700 text-sm">Не удалось загрузить профиль приюта: {shelterProfileError}</p>
+            </div>
+          )}
+
+          {/* Сообщение об отсутствии приюта */}
+          {isShelter && !shelterProfileLoading && !shelterProfile && (
+            <div className="mb-4 bg-amber-50 border border-amber-200 rounded-lg p-3">
+              <p className="text-amber-700 text-sm">У вас ещё нет приюта. Создайте приют в разделе регистрации или обратитесь к администратору.</p>
+            </div>
+          )}
+
           <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-8">
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
               {/* Email (только чтение для всех ролей) */}
@@ -132,6 +148,7 @@ export default function ProfilePage() {
                   type="email"
                   readOnly
                   className="h-11 border-2 border-slate-200 rounded-lg px-4 text-sm text-slate-400 bg-slate-50 w-full outline-none cursor-not-allowed"
+                  value={isShelter ? (shelterProfile?.email || user?.email || '') : user?.email || ''}
                   {...register('email')}
                 />
               </Field>
@@ -224,7 +241,7 @@ export default function ProfilePage() {
 
               <button
                 type="submit"
-                disabled={saving}
+                disabled={saving || (isShelter && !shelterProfile)}
                 className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold text-base py-3 rounded-lg transition-colors disabled:opacity-50"
               >
                 {saving ? 'Сохраняем...' : saved ? 'Сохранено ✓' : 'Сохранить'}

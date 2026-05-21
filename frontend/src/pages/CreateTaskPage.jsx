@@ -5,26 +5,25 @@ import Sidebar from '../components/Sidebar'
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '../components/ui/Select'
 import { Textarea } from '../components/ui/Textarea'
 import { useAuth } from '../context/AuthContext'
-import api from '../api/client'
+import { useApp } from '../App'
 import { AlertTriangle } from 'lucide-react'
 
 const TASK_TYPES = [
-  { value: 'CARE', label: 'Выгул собаки' },
-  { value: 'CARE_CAT', label: 'Уход за кошкой' },
-  { value: 'TRANSPORT', label: 'Транспортировка' },
   { value: 'MEDICAL', label: 'Ветеринарная помощь' },
+  { value: 'TRANSPORT', label: 'Транспортировка' },
   { value: 'FOSTER', label: 'Передержка' },
-  { value: 'PHOTO', label: 'Груминг' },
-]
-
-const ANIMAL_TYPES = [
-  { value: 'DOG', label: 'Собака' },
-  { value: 'CAT', label: 'Кошка' },
+  { value: 'CARE', label: 'Уход' },
+  { value: 'EVENT', label: 'Мероприятие' },
+  { value: 'REPAIR', label: 'Ремонт' },
+  { value: 'PHOTO', label: 'Фото' },
+  { value: 'FUNDRAISING', label: 'Сбор средств' },
+  { value: 'OTHER', label: 'Другое' },
 ]
 
 export default function CreateTaskPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const { addTask } = useApp()
   const [descriptionError, setDescriptionError] = useState(false)
 
   const {
@@ -35,7 +34,7 @@ export default function CreateTaskPage() {
     formState: { errors, isSubmitting },
     setError,
   } = useForm({
-    defaultValues: { taskType: '', animalType: '' },
+    defaultValues: { taskType: '' },
   })
 
   const isVolunteer = user?.role === 'VOLUNTEER'
@@ -49,17 +48,23 @@ export default function CreateTaskPage() {
     setDescriptionError(false)
 
     try {
-      const payload = {
-        title: data.title,
+      // Создаем новую задачу в формате API
+      const newTask = {
+        title: data.title || `Задача от ${user?.fullName || 'пользователя'}`,
         description: data.description,
         taskType: data.taskType,
-        address: data.address,
+        address: data.address || '',
         scheduledStart: data.scheduledStart
           ? new Date(data.scheduledStart).toISOString()
           : undefined,
-        animalType: data.animalType,
+        // priority можно не указывать, по умолчанию NORMAL
+        // animalId, shelterId, requiredSkillIds - пока не используем
       }
-      await api.post('/tasks', payload)
+
+      // Добавляем задачу через API
+      await addTask(newTask)
+      
+      // Перенаправляем на ленту задач
       navigate('/tasks')
     } catch (err) {
       setError('root', {
@@ -93,6 +98,17 @@ export default function CreateTaskPage() {
 
           <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-8">
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+
+              {/* Название задачи */}
+              <Field label="Название задачи">
+                <input
+                  type="text"
+                  placeholder="Введите название задачи"
+                  className={inputCls(errors.title)}
+                  {...register('title', { required: 'Введите название задачи' })}
+                />
+                {errors.title && <Err>{errors.title.message}</Err>}
+              </Field>
 
               {/* Тип задачи */}
               <Field label="Тип задачи">
@@ -136,21 +152,14 @@ export default function CreateTaskPage() {
                 </div>
               </Field>
 
-              {/* Тип животного */}
-              <Field label="Тип животного">
-                <Select
-                  value={watch('animalType')}
-                  onValueChange={(v) => setValue('animalType', v)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Выберите животное" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ANIMAL_TYPES.map((a) => (
-                      <SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+              {/* Адрес */}
+              <Field label="Адрес">
+                <input
+                  type="text"
+                  placeholder="Москва, ул. Примерная, 1"
+                  className={inputCls()}
+                  {...register('address')}
+                />
               </Field>
 
               {/* Срок выполнения */}

@@ -15,8 +15,6 @@ const TASK_TYPE_LABELS = {
   OTHER: 'Другое',
 }
 
-const ANIMAL_TYPE_LABELS = { DOG: 'Собака', CAT: 'Кошка', OTHER: 'Другое' }
-
 // Глобальный кэш уже отправленных откликов чтобы не дублировать запросы
 const appliedCache = new Set()
 
@@ -63,10 +61,10 @@ export default function TaskCard({ task, onApplied }) {
       </div>
 
       <div className="flex items-center gap-4 text-xs text-slate-400">
-        {task.animalType && (
+        {task.animalId && (
           <span className="flex items-center gap-1">
             <PawPrint size={13} />
-            {ANIMAL_TYPE_LABELS[task.animalType] ?? 'Животное'}
+            Животное #{task.animalId}
           </span>
         )}
         <span className="flex items-center gap-1">

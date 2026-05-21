@@ -17,8 +17,6 @@ const TASK_TYPE_LABELS = {
   OTHER: 'Другое',
 }
 
-const ANIMAL_TYPE_LABELS = { DOG: 'Собака', CAT: 'Кошка', OTHER: 'Другое' }
-
 // Маппинг: тип задачи → навыки которые нужны
 const TASK_TYPE_TO_SKILL_NAMES = {
   CARE: ['Выгул собак', 'Уход за кошками'],
@@ -36,9 +34,8 @@ function matchesProfile(task, profile) {
   // Если у волонтёра нет ни одного навыка — не показываем ничего
   if (skillNames.length === 0) return false
 
-  // Фильтр по типу животного из предпочтений
-  if (task.animalType === 'CAT' && !prefs.worksWithCats) return false
-  if (task.animalType === 'DOG' && !prefs.worksWithDogs) return false
+  // Фильтр по типу животного из предпочтений (если есть animalId, но тип неизвестен, пропускаем)
+  // TODO: Добавить запрос типа животного по animalId
 
   // Если у задачи есть requiredSkills — проверяем совпадение с навыками волонтёра
   if (task.requiredSkills?.length > 0) {
@@ -137,10 +134,10 @@ function MatchCard({ task, isApplied, onApply }) {
 
       {/* Инфо-строка */}
       <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
-        {task.animalType && (
+        {task.animalId && (
           <span className="flex items-center gap-1">
             <PawPrint size={13} />
-            {ANIMAL_TYPE_LABELS[task.animalType]}
+            Животное #{task.animalId}
           </span>
         )}
         <span className="flex items-center gap-1">
