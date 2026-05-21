@@ -39,11 +39,23 @@ export default function RegisterPage() {
   const [animalPrefs, setAnimalPrefs] = useState({ worksWithCats: false, worksWithDogs: false })
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [skillsLoaded, setSkillsLoaded] = useState(false)
 
   useEffect(() => {
     api.get('/skills')
-      .then((r) => setSkills(r.data.length > 0 ? r.data : FALLBACK_SKILLS))
-      .catch(() => setSkills(FALLBACK_SKILLS))
+      .then((r) => {
+        if (r.data.length > 0) {
+          setSkills(r.data)
+          setSkillsLoaded(true)
+        } else {
+          setSkills(FALLBACK_SKILLS)
+          setSkillsLoaded(false)
+        }
+      })
+      .catch(() => {
+        setSkills(FALLBACK_SKILLS)
+        setSkillsLoaded(false)
+      })
   }, [])
 
   const set = (key) => (e) => setForm((prev) => ({ ...prev, [key]: e.target.value }))
@@ -66,13 +78,36 @@ export default function RegisterPage() {
         ? form.organizationName
         : form.fullName || 'Пользователь'
 
-      const registrationData = await register(form.email, form.password, fullName, role, {
-        skillIds: selectedSkills.filter((id) => typeof id === 'number'),
-        preferences: { ...animalPrefs },
-        organizationName: form.organizationName,
-        description: form.description,
-        phone: form.phone,
-      })
+      // Подготавливаем данные для обновления профиля
+      const extraData = {}
+      
+      if (role === 'VOLUNTEER') {
+        // Отправляем skillIds только если навыки были загружены с сервера
+        // и выбраны реальные ID (не fallback)
+        const skillIdsToSend = skillsLoaded 
+          ? selectedSkills.filter((id) => typeof id === 'number')
+          : [] // Не отправляем skillIds если используем fallback
+        
+        // Отправляем preferences только если есть хотя бы одно true значение
+        const hasPreferences = animalPrefs.worksWithCats || animalPrefs.worksWithDogs
+        const preferencesToSend = hasPreferences ? { ...animalPrefs } : {}
+        
+        // Добавляем только если есть что отправлять
+        if (skillIdsToSend.length > 0) {
+          extraData.skillIds = skillIdsToSend
+        }
+        if (hasPreferences) {
+          extraData.preferences = preferencesToSend
+        }
+      }
+      
+      if (role === 'SHELTER_STAFF') {
+        extraData.organizationName = form.organizationName
+        extraData.description = form.description
+        extraData.phone = form.phone
+      }
+
+      const registrationData = await register(form.email, form.password, fullName, role, extraData)
 
       // Обновляем данные текущего пользователя в глобальном состоянии
       if (role === 'VOLUNTEER') {
