@@ -34,7 +34,7 @@ export default function ResponsesPage() {
   const handleShowProfile = (application) => {
     const volunteerData = {
       name: application.volunteerName,
-      phone: '', // API не возвращает телефон
+      phone: application.volunteerPhone || '',
       email: application.volunteerEmail,
       skills: [], // API не возвращает навыки
       about: '', // API не возвращает описание
@@ -66,9 +66,9 @@ export default function ResponsesPage() {
 
   const handleDecline = async (applicationId) => {
     try {
-      await updateApplicationStatus(applicationId, 'REJECTED')
+      await updateApplicationStatus(applicationId, 'DECLINED')
       setApplications(prev => prev.map(app => 
-        app.id === applicationId ? { ...app, status: 'REJECTED' } : app
+        app.id === applicationId ? { ...app, status: 'DECLINED' } : app
       ))
     } catch (err) {
       console.error('Failed to decline application:', err)
@@ -76,10 +76,10 @@ export default function ResponsesPage() {
     }
   }
 
-  // Группируем отклики по статусу для удобства отображения (регистронезависимо)
-  const pendingApplications = applications.filter(app => app.status.toUpperCase() === 'PENDING')
-  const acceptedApplications = applications.filter(app => app.status.toUpperCase() === 'ACCEPTED')
-  const rejectedApplications = applications.filter(app => app.status.toUpperCase() === 'REJECTED')
+  // Группируем отклики по статусу (бэкенд возвращает заглавными буквами)
+  const pendingApplications = applications.filter(app => app.status === 'PENDING')
+  const acceptedApplications = applications.filter(app => app.status === 'ACCEPTED')
+  const declinedApplications = applications.filter(app => app.status === 'DECLINED')
 
   return (
     <div className="flex min-h-screen bg-slate-50" style={{ fontFamily: 'Inter, sans-serif' }}>
@@ -126,7 +126,7 @@ export default function ResponsesPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-slate-500">Отклонённые</p>
-                <p className="text-3xl font-bold text-red-600 mt-2">{rejectedApplications.length}</p>
+                <p className="text-3xl font-bold text-red-600 mt-2">{declinedApplications.length}</p>
               </div>
               <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center">
                 <XCircle size={20} className="text-red-600" />
@@ -184,11 +184,11 @@ export default function ResponsesPage() {
         )}
 
         {/* Отклонённые отклики (свёрнутый раздел) */}
-        {rejectedApplications.length > 0 && (
+        {declinedApplications.length > 0 && (
           <div className="space-y-6 mt-12">
-            <h2 className="text-xl font-bold text-slate-900">Отклонённые ({rejectedApplications.length})</h2>
+            <h2 className="text-xl font-bold text-slate-900">Отклонённые ({declinedApplications.length})</h2>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {rejectedApplications.slice(0, 4).map((application) => (
+              {declinedApplications.slice(0, 4).map((application) => (
                 <ApplicationCard
                   key={application.id}
                   application={application}
@@ -247,19 +247,16 @@ export default function ResponsesPage() {
 }
 
 function ApplicationCard({ application, onShowProfile, onAccept, onDecline, showActions = true }) {
-  // Для отображения информации о задаче нужно загрузить задачу отдельно или хранить её в ответе API
-  // В текущем API TaskApplicationResponse не содержит информацию о задаче, только volunteer данные
-  // Пока отобразим только информацию о волонтёре
   const formattedDate = application.createdAt
     ? new Date(application.createdAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
     : 'Дата не указана'
 
-  // Регистронезависимая проверка статуса
-  const statusUpper = application.status.toUpperCase()
+  // Статус приходит в верхнем регистре от бэкенда
+  const status = application.status
 
   return (
     <div className="flex flex-col bg-white border border-slate-100 rounded-xl shadow-sm p-5 gap-4">
-      {/* Ин��ормация о волонтёре */}
+      {/* Информация о волонтёре */}
       <div className="flex items-center gap-3">
         <Avatar className="h-10 w-10 bg-gradient-to-br from-violet-500 to-blue-600">
           <AvatarFallback className="text-white text-sm">
@@ -269,6 +266,9 @@ function ApplicationCard({ application, onShowProfile, onAccept, onDecline, show
         <div className="flex-1">
           <h4 className="font-medium text-slate-900 text-sm">{application.volunteerName}</h4>
           <p className="text-slate-500 text-xs">Email: {application.volunteerEmail}</p>
+          {application.volunteerPhone && (
+            <p className="text-slate-500 text-xs">Телефон: {application.volunteerPhone}</p>
+          )}
           {application.message && (
             <p className="text-slate-500 text-xs mt-1 italic">«{application.message}»</p>
           )}
@@ -288,7 +288,7 @@ function ApplicationCard({ application, onShowProfile, onAccept, onDecline, show
       </div>
 
       {/* Действия (только для ожидающих откликов) */}
-      {showActions && statusUpper === 'PENDING' && (
+      {showActions && status === 'PENDING' && (
         <div className="flex gap-3 pt-3 border-t border-slate-100">
           <button
             onClick={onAccept}
@@ -307,9 +307,9 @@ function ApplicationCard({ application, onShowProfile, onAccept, onDecline, show
 
       {/* Статус (для принятых/отклонённых) */}
       {!showActions && (
-        <div className={`pt-3 border-t border-slate-100 ${statusUpper === 'ACCEPTED' ? 'text-emerald-600' : 'text-red-600'}`}>
+        <div className={`pt-3 border-t border-slate-100 ${status === 'ACCEPTED' ? 'text-emerald-600' : 'text-red-600'}`}>
           <div className="flex items-center gap-2">
-            {statusUpper === 'ACCEPTED' ? (
+            {status === 'ACCEPTED' ? (
               <>
                 <CheckCircle size={16} />
                 <span className="text-sm font-medium">Принято</span>
