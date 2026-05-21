@@ -69,8 +69,8 @@ export default function Sidebar() {
     ? NAV_ITEMS_BY_ROLE[user.role]
     : DEFAULT_NAV_ITEMS
 
-  // Количество ожидающих откликов
-  const pendingCount = responses.filter(r => r.status === 'pending').length
+  // Количество ожидающих откликов (регистронезависимая проверка)
+  const pendingCount = responses.filter(r => r.status.toUpperCase() === 'PENDING').length
 
   return (
     <aside className="w-60 shrink-0 h-screen sticky top-0 flex flex-col bg-white border-r border-slate-100 px-4 py-6">

@@ -194,7 +194,7 @@ function AppProvider({ children }) {
       volunteerSkills: currentUser.skills || [],
       volunteerAbout: currentUser.about || '',
       volunteerRating: currentUser.rating || 0,
-      status: 'pending',
+      status: 'PENDING', // Используем верхний регистр для единообразия
     }
 
     setResponses(prev => [newResponse, ...prev])

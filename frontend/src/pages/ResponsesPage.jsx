@@ -76,10 +76,10 @@ export default function ResponsesPage() {
     }
   }
 
-  // Группируем отклики по статусу для удобства отображения
-  const pendingApplications = applications.filter(app => app.status === 'PENDING')
-  const acceptedApplications = applications.filter(app => app.status === 'ACCEPTED')
-  const rejectedApplications = applications.filter(app => app.status === 'REJECTED')
+  // Группируем отклики по статусу для удобства отображения (регистронезависимо)
+  const pendingApplications = applications.filter(app => app.status.toUpperCase() === 'PENDING')
+  const acceptedApplications = applications.filter(app => app.status.toUpperCase() === 'ACCEPTED')
+  const rejectedApplications = applications.filter(app => app.status.toUpperCase() === 'REJECTED')
 
   return (
     <div className="flex min-h-screen bg-slate-50" style={{ fontFamily: 'Inter, sans-serif' }}>
@@ -254,9 +254,12 @@ function ApplicationCard({ application, onShowProfile, onAccept, onDecline, show
     ? new Date(application.createdAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
     : 'Дата не указана'
 
+  // Регистронезависимая проверка статуса
+  const statusUpper = application.status.toUpperCase()
+
   return (
     <div className="flex flex-col bg-white border border-slate-100 rounded-xl shadow-sm p-5 gap-4">
-      {/* Информация о волонтёре */}
+      {/* Ин��ормация о волонтёре */}
       <div className="flex items-center gap-3">
         <Avatar className="h-10 w-10 bg-gradient-to-br from-violet-500 to-blue-600">
           <AvatarFallback className="text-white text-sm">
@@ -285,7 +288,7 @@ function ApplicationCard({ application, onShowProfile, onAccept, onDecline, show
       </div>
 
       {/* Действия (только для ожидающих откликов) */}
-      {showActions && application.status === 'PENDING' && (
+      {showActions && statusUpper === 'PENDING' && (
         <div className="flex gap-3 pt-3 border-t border-slate-100">
           <button
             onClick={onAccept}
@@ -304,9 +307,9 @@ function ApplicationCard({ application, onShowProfile, onAccept, onDecline, show
 
       {/* Статус (для принятых/отклонённых) */}
       {!showActions && (
-        <div className={`pt-3 border-t border-slate-100 ${application.status === 'ACCEPTED' ? 'text-emerald-600' : 'text-red-600'}`}>
+        <div className={`pt-3 border-t border-slate-100 ${statusUpper === 'ACCEPTED' ? 'text-emerald-600' : 'text-red-600'}`}>
           <div className="flex items-center gap-2">
-            {application.status === 'ACCEPTED' ? (
+            {statusUpper === 'ACCEPTED' ? (
               <>
                 <CheckCircle size={16} />
                 <span className="text-sm font-medium">Принято</span>
