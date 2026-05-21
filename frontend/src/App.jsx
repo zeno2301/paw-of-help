@@ -258,7 +258,7 @@ function AppProvider({ children }) {
 
 function PrivateRoute({ children }) {
   const { token } = useAuth()
-  return token ? children : <Navigate to=\"/login\" replace />
+  return token ? children : <Navigate to="/login" replace />
 }
 
 // Компонент для рендеринга маршрутов в зависимости от роли
@@ -271,42 +271,42 @@ function AuthenticatedRoutes() {
 
   return (
     <Routes>
-      <Route path=\"/\" element={<HomePage />} />
-      <Route path=\"/login\" element={<LoginPage />} />
-      <Route path=\"/register\" element={<RegisterPage />} />
+      <Route path="/" element={<HomePage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
       
       {/* Общие маршруты для всех авторизованных пользователей */}
-      <Route path=\"/dashboard\" element={<PrivateRoute><DashboardPage /></PrivateRoute>} />
-      <Route path=\"/profile\" element={<PrivateRoute><ProfilePage /></PrivateRoute>} />
-      <Route path=\"/tasks\" element={<PrivateRoute><TasksPage /></PrivateRoute>} />
+      <Route path="/dashboard" element={<PrivateRoute><DashboardPage /></PrivateRoute>} />
+      <Route path="/profile" element={<PrivateRoute><ProfilePage /></PrivateRoute>} />
+      <Route path="/tasks" element={<PrivateRoute><TasksPage /></PrivateRoute>} />
       
       {/* Маршруты для владельцев и приютов (создателей задач) */}
       {(isPetOwner || isShelter || isAdmin) && (
-        <Route path=\"/create-task\" element={<PrivateRoute><CreateTaskPage /></PrivateRoute>} />
+        <Route path="/create-task" element={<PrivateRoute><CreateTaskPage /></PrivateRoute>} />
       )}
       
-      {/* Маршрут \"Подбор волонтёров\" для владельцев и приютов */}
+      {/* Маршрут "Подбор волонтёров" для владельцев и приютов */}
       {(isPetOwner || isShelter || isAdmin) && (
-        <Route path=\"/shelter-volunteers\" element={<PrivateRoute><ShelterVolunteersPage /></PrivateRoute>} />
+        <Route path="/shelter-volunteers" element={<PrivateRoute><ShelterVolunteersPage /></PrivateRoute>} />
       )}
       
-      {/* Маршрут \"Мои отклики\" только для волонтёров и админов */}
+      {/* Маршрут "Мои отклики" только для волонтёров и админов */}
       {(isVolunteer || isAdmin) && (
-        <Route path=\"/my-applications\" element={<PrivateRoute><MyApplicationsPage /></PrivateRoute>} />
+        <Route path="/my-applications" element={<PrivateRoute><MyApplicationsPage /></PrivateRoute>} />
       )}
       
-      {/* Маршрут \"Подбор задач\" только для волонтёров и админов */}
+      {/* Маршрут "Подбор задач" только для волонтёров и админов */}
       {(isVolunteer || isAdmin) && (
-        <Route path=\"/match\" element={<PrivateRoute><MatchPage /></PrivateRoute>} />
+        <Route path="/match" element={<PrivateRoute><MatchPage /></PrivateRoute>} />
       )}
 
-      {/* Маршрут \"Отклики на задачи\" только для владельцев и приютов */}
+      {/* Маршрут "Отклики на задачи" только для владельцев и приютов */}
       {(isPetOwner || isShelter || isAdmin) && (
-        <Route path=\"/responses\" element={<PrivateRoute><ResponsesPage /></PrivateRoute>} />
+        <Route path="/responses" element={<PrivateRoute><ResponsesPage /></PrivateRoute>} />
       )}
       
-      {/* Резервный редирект для несуществующих маршр��тов */}
-      <Route path=\"*\" element={<Navigate to=\"/dashboard\" replace />} />
+      {/* Резервный редирект для несуществующих маршрутов */}
+      <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   )
 }
@@ -317,4 +317,4 @@ export default function App() {
       <AuthenticatedRoutes />
     </AppProvider>
   )
-}"
+}
