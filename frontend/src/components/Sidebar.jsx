@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { Home, User, ListTodo, PlusCircle, Sparkles, ClipboardList, Users } from 'lucide-react'
+import { Home, User, ListTodo, PlusCircle, Sparkles, ClipboardList, Users, Search } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { Avatar, AvatarFallback } from './ui/Avatar'
 
@@ -9,14 +9,14 @@ const NAV_ITEMS_BY_ROLE = {
     { to: '/profile', label: 'Профиль', icon: User },
     { to: '/tasks', label: 'Задачи', icon: ListTodo },
     { to: '/my-applications', label: 'Мои отклики', icon: ClipboardList },
-    { to: '/match', label: 'Подбор', icon: Sparkles },
+    // Убраны: 'Подбор' и 'Создать задачу' для волонтёра
   ],
   PET_OWNER: [
     { to: '/dashboard', label: 'Главная', icon: Home, end: true },
     { to: '/profile', label: 'Профиль', icon: User },
     { to: '/tasks', label: 'Задачи', icon: ListTodo },
     { to: '/create-task', label: 'Создать задачу', icon: PlusCircle },
-    { to: '/my-applications', label: 'Мои отклики', icon: ClipboardList },
+    { to: '/shelter-volunteers', label: 'Подбор', icon: Search }, // Добавлен 'Подбор' вместо 'Мои отклики'
   ],
   SHELTER_STAFF: [
     { to: '/dashboard', label: 'Задачи приюта', icon: Home, end: true },
@@ -24,6 +24,7 @@ const NAV_ITEMS_BY_ROLE = {
     { to: '/tasks', label: 'Лента задач', icon: ListTodo },
     { to: '/shelter-volunteers', label: 'Подбор волонтёров', icon: Users },
     { to: '/create-task', label: 'Создать задачу', icon: PlusCircle },
+    // Убраны: 'Мои отклики' для приюта
   ],
   ADMIN: [
     { to: '/dashboard', label: 'Главная', icon: Home, end: true },
