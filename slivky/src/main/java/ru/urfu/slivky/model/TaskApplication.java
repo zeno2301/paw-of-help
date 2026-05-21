@@ -32,6 +32,9 @@ public class TaskApplication {
     @Enumerated(EnumType.STRING)
     private ApplicationStatus status = ApplicationStatus.PENDING;
 
+    @Column(name = "task_creator_id", nullable = false)
+    private Long taskCreatorId;
+
     @CreationTimestamp
     @Column(name = "created_at")
     private LocalDateTime createdAt;

@@ -1,41 +1,44 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Sidebar from '../components/Sidebar'
 import { Badge } from '../components/ui/Badge'
 import { Dialog, DialogContent } from '../components/ui/Dialog'
 import { Avatar, AvatarFallback } from '../components/ui/Avatar'
 import { User, Phone, Mail, Bell, CheckCircle, XCircle, Calendar, PawPrint } from 'lucide-react'
-import { useApp } from '../App'
 import { useAuth } from '../context/AuthContext'
+import { getCreatedTaskApplications, updateApplicationStatus } from '../api/task'
 
 export default function ResponsesPage() {
   const { user } = useAuth()
-  const { responses, tasks, updateResponseStatus } = useApp()
+  const [applications, setApplications] = useState([])
+  const [loading, setLoading] = useState(true)
   const [selectedVolunteer, setSelectedVolunteer] = useState(null)
   const [showContactInfo, setShowContactInfo] = useState(false)
 
-  // Фильтруем отклики: показываем только те, которые адресованы текущему владельцу/приюту
-  const myResponses = responses.filter(response => 
-    response.taskCreatorId === user?.id || response.taskCreatorId === 'unknown' || response.taskCreatorId === null
-  )
+  useEffect(() => {
+    loadApplications()
+  }, [])
 
-  // Объединяем данные: для каждого отклика находим задачу, данные волонтёра берём из самого отклика
-  const enrichedResponses = myResponses.map(response => {
-    const task = tasks.find(t => t.id === response.taskId)
-    return {
-      ...response,
-      task,
+  const loadApplications = async () => {
+    setLoading(true)
+    try {
+      const data = await getCreatedTaskApplications()
+      setApplications(data)
+    } catch (err) {
+      console.error('Failed to load applications:', err)
+      setApplications([])
+    } finally {
+      setLoading(false)
     }
-  }).filter(r => r.task) // отфильтровываем отклики с отсутствующими задачами
+  }
 
-  const handleShowProfile = (response) => {
-    // Создаём объект волонтёра из данных отклика
+  const handleShowProfile = (application) => {
     const volunteerData = {
-      name: response.volunteerName,
-      phone: response.volunteerPhone,
-      email: response.volunteerEmail,
-      skills: response.volunteerSkills || [],
-      about: response.volunteerAbout || '',
-      rating: response.volunteerRating || 0,
+      name: application.volunteerName,
+      phone: '', // API не возвращает телефон
+      email: application.volunteerEmail,
+      skills: [], // API не возвращает навыки
+      about: '', // API не возвращает описание
+      rating: 0, // API не возвращает рейтинг
     }
     setSelectedVolunteer(volunteerData)
   }
@@ -48,18 +51,35 @@ export default function ResponsesPage() {
     setShowContactInfo(false)
   }
 
-  const handleAccept = (responseId) => {
-    updateResponseStatus(responseId, 'accepted')
+  const handleAccept = async (applicationId) => {
+    try {
+      await updateApplicationStatus(applicationId, 'ACCEPTED')
+      // Обновляем локальное состояние
+      setApplications(prev => prev.map(app => 
+        app.id === applicationId ? { ...app, status: 'ACCEPTED' } : app
+      ))
+    } catch (err) {
+      console.error('Failed to accept application:', err)
+      alert(err.response?.data?.error || 'Не удалось принять отклик')
+    }
   }
 
-  const handleDecline = (responseId) => {
-    updateResponseStatus(responseId, 'declined')
+  const handleDecline = async (applicationId) => {
+    try {
+      await updateApplicationStatus(applicationId, 'REJECTED')
+      setApplications(prev => prev.map(app => 
+        app.id === applicationId ? { ...app, status: 'REJECTED' } : app
+      ))
+    } catch (err) {
+      console.error('Failed to decline application:', err)
+      alert(err.response?.data?.error || 'Не удалось отклонить отклик')
+    }
   }
 
   // Группируем отклики по статусу для удобства отображения
-  const pendingResponses = enrichedResponses.filter(r => r.status === 'pending')
-  const acceptedResponses = enrichedResponses.filter(r => r.status === 'accepted')
-  const declinedResponses = enrichedResponses.filter(r => r.status === 'declined')
+  const pendingApplications = applications.filter(app => app.status === 'PENDING')
+  const acceptedApplications = applications.filter(app => app.status === 'ACCEPTED')
+  const rejectedApplications = applications.filter(app => app.status === 'REJECTED')
 
   return (
     <div className="flex min-h-screen bg-slate-50" style={{ fontFamily: 'Inter, sans-serif' }}>
@@ -84,7 +104,7 @@ export default function ResponsesPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-slate-500">Ожидают решения</p>
-                <p className="text-3xl font-bold text-slate-900 mt-2">{pendingResponses.length}</p>
+                <p className="text-3xl font-bold text-slate-900 mt-2">{pendingApplications.length}</p>
               </div>
               <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center">
                 <Bell size={20} className="text-blue-600" />
@@ -95,7 +115,7 @@ export default function ResponsesPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-slate-500">Принятые</p>
-                <p className="text-3xl font-bold text-emerald-600 mt-2">{acceptedResponses.length}</p>
+                <p className="text-3xl font-bold text-emerald-600 mt-2">{acceptedApplications.length}</p>
               </div>
               <div className="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center">
                 <CheckCircle size={20} className="text-emerald-600" />
@@ -106,7 +126,7 @@ export default function ResponsesPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-slate-500">Отклонённые</p>
-                <p className="text-3xl font-bold text-red-600 mt-2">{declinedResponses.length}</p>
+                <p className="text-3xl font-bold text-red-600 mt-2">{rejectedApplications.length}</p>
               </div>
               <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center">
                 <XCircle size={20} className="text-red-600" />
@@ -117,8 +137,10 @@ export default function ResponsesPage() {
 
         {/* Список откликов */}
         <div className="space-y-6">
-          <h2 className="text-xl font-bold text-slate-900">Ожидающие решения ({pendingResponses.length})</h2>
-          {pendingResponses.length === 0 ? (
+          <h2 className="text-xl font-bold text-slate-900">Ожидающие решения ({pendingApplications.length})</h2>
+          {loading ? (
+            <div className="text-slate-400 text-sm">Загружаем отклики...</div>
+          ) : pendingApplications.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-24 gap-4">
               <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center">
                 <Bell size={28} className="text-slate-400" />
@@ -131,13 +153,13 @@ export default function ResponsesPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {pendingResponses.map((response) => (
-                <ResponseCard
-                  key={response.id}
-                  response={response}
-                  onShowProfile={() => handleShowProfile(response)}
-                  onAccept={() => handleAccept(response.id)}
-                  onDecline={() => handleDecline(response.id)}
+              {pendingApplications.map((application) => (
+                <ApplicationCard
+                  key={application.id}
+                  application={application}
+                  onShowProfile={() => handleShowProfile(application)}
+                  onAccept={() => handleAccept(application.id)}
+                  onDecline={() => handleDecline(application.id)}
                 />
               ))}
             </div>
@@ -145,15 +167,15 @@ export default function ResponsesPage() {
         </div>
 
         {/* Принятые отклики (свёрнутый раздел) */}
-        {acceptedResponses.length > 0 && (
+        {acceptedApplications.length > 0 && (
           <div className="space-y-6 mt-12">
-            <h2 className="text-xl font-bold text-slate-900">Принятые ({acceptedResponses.length})</h2>
+            <h2 className="text-xl font-bold text-slate-900">Принятые ({acceptedApplications.length})</h2>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {acceptedResponses.slice(0, 4).map((response) => (
-                <ResponseCard
-                  key={response.id}
-                  response={response}
-                  onShowProfile={() => handleShowProfile(response)}
+              {acceptedApplications.slice(0, 4).map((application) => (
+                <ApplicationCard
+                  key={application.id}
+                  application={application}
+                  onShowProfile={() => handleShowProfile(application)}
                   showActions={false}
                 />
               ))}
@@ -162,15 +184,15 @@ export default function ResponsesPage() {
         )}
 
         {/* Отклонённые отклики (свёрнутый раздел) */}
-        {declinedResponses.length > 0 && (
+        {rejectedApplications.length > 0 && (
           <div className="space-y-6 mt-12">
-            <h2 className="text-xl font-bold text-slate-900">Отклонённые ({declinedResponses.length})</h2>
+            <h2 className="text-xl font-bold text-slate-900">Отклонённые ({rejectedApplications.length})</h2>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {declinedResponses.slice(0, 4).map((response) => (
-                <ResponseCard
-                  key={response.id}
-                  response={response}
-                  onShowProfile={() => handleShowProfile(response)}
+              {rejectedApplications.slice(0, 4).map((application) => (
+                <ApplicationCard
+                  key={application.id}
+                  application={application}
+                  onShowProfile={() => handleShowProfile(application)}
                   showActions={false}
                 />
               ))}
@@ -200,7 +222,7 @@ export default function ResponsesPage() {
                 <Phone size={18} className="text-slate-500" />
                 <div>
                   <p className="text-sm text-slate-400">Телефон</p>
-                  <p className="text-base font-medium text-slate-900">{selectedVolunteer.phone}</p>
+                  <p className="text-base font-medium text-slate-900">{selectedVolunteer.phone || 'Не указан'}</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -224,58 +246,29 @@ export default function ResponsesPage() {
   )
 }
 
-function ResponseCard({ response, onShowProfile, onAccept, onDecline, showActions = true }) {
-  const { task } = response
-
-  const formattedDate = task?.scheduledStart
-    ? new Date(task.scheduledStart).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
+function ApplicationCard({ application, onShowProfile, onAccept, onDecline, showActions = true }) {
+  // Для отображения информации о задаче нужно загрузить задачу отдельно или хранить её в ответе API
+  // В текущем API TaskApplicationResponse не содержит информацию о задаче, только volunteer данные
+  // Пока отобразим только информацию о волонтёре
+  const formattedDate = application.createdAt
+    ? new Date(application.createdAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
     : 'Дата не указана'
-
-  const animalDisplay = task?.animalType
-    ? task.animalType === 'DOG' ? 'Собака' : task.animalType === 'CAT' ? 'Кошка' : 'Другое'
-    : null
 
   return (
     <div className="flex flex-col bg-white border border-slate-100 rounded-xl shadow-sm p-5 gap-4">
-      {/* Заголовок задачи */}
-      <div>
-        <Badge className="bg-blue-50 text-blue-600 mb-2">
-          {task?.taskType === 'CARE' ? 'Уход' :
-           task?.taskType === 'TRANSPORT' ? 'Транспортировка' :
-           task?.taskType === 'FOSTER' ? 'Передержка' :
-           task?.taskType === 'MEDICAL' ? 'Ветеринарная помощь' :
-           task?.taskType === 'PHOTO' ? 'Фото' : task?.taskType || 'Задача'}
-        </Badge>
-        <h3 className="font-semibold text-slate-900 text-base leading-snug">{task?.title || 'Задача'}</h3>
-        {task?.description && (
-          <p className="text-slate-500 text-sm leading-relaxed line-clamp-2 mt-2">{task.description}</p>
-        )}
-      </div>
-
-      {/* Информация о задаче */}
-      <div className="flex items-center justify-between text-xs text-slate-400">
-        {animalDisplay && (
-          <span className="flex items-center gap-1">
-            <PawPrint size={13} />
-            {animalDisplay}
-          </span>
-        )}
-        <span className="flex items-center gap-1">
-          <Calendar size={13} />
-          {formattedDate}
-        </span>
-      </div>
-
       {/* Информация о волонтёре */}
-      <div className="flex items-center gap-3 pt-3 border-t border-slate-100">
+      <div className="flex items-center gap-3">
         <Avatar className="h-10 w-10 bg-gradient-to-br from-violet-500 to-blue-600">
           <AvatarFallback className="text-white text-sm">
             <User size={16} />
           </AvatarFallback>
         </Avatar>
         <div className="flex-1">
-          <h4 className="font-medium text-slate-900 text-sm">{response.volunteerName}</h4>
-          <p className="text-slate-500 text-xs">Навыки: {response.volunteerSkills?.length || 0}</p>
+          <h4 className="font-medium text-slate-900 text-sm">{application.volunteerName}</h4>
+          <p className="text-slate-500 text-xs">Email: {application.volunteerEmail}</p>
+          {application.message && (
+            <p className="text-slate-500 text-xs mt-1 italic">«{application.message}»</p>
+          )}
         </div>
         <button
           onClick={onShowProfile}
@@ -285,8 +278,14 @@ function ResponseCard({ response, onShowProfile, onAccept, onDecline, showAction
         </button>
       </div>
 
+      {/* Дата отклика */}
+      <div className="flex items-center gap-1 text-xs text-slate-400">
+        <Calendar size={13} />
+        Отклик отправлен {formattedDate}
+      </div>
+
       {/* Действия (только для ожидающих откликов) */}
-      {showActions && response.status === 'pending' && (
+      {showActions && application.status === 'PENDING' && (
         <div className="flex gap-3 pt-3 border-t border-slate-100">
           <button
             onClick={onAccept}
@@ -305,9 +304,9 @@ function ResponseCard({ response, onShowProfile, onAccept, onDecline, showAction
 
       {/* Статус (для принятых/отклонённых) */}
       {!showActions && (
-        <div className={`pt-3 border-t border-slate-100 ${response.status === 'accepted' ? 'text-emerald-600' : 'text-red-600'}`}>
+        <div className={`pt-3 border-t border-slate-100 ${application.status === 'ACCEPTED' ? 'text-emerald-600' : 'text-red-600'}`}>
           <div className="flex items-center gap-2">
-            {response.status === 'accepted' ? (
+            {application.status === 'ACCEPTED' ? (
               <>
                 <CheckCircle size={16} />
                 <span className="text-sm font-medium">Принято</span>

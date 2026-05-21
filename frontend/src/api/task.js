@@ -26,3 +26,10 @@ export const getTaskApplications = (id) => api.get(`/tasks/${id}/applications`).
 
 // GET /api/tasks/{id}/matches
 export const getTaskMatches = (id) => api.get(`/tasks/${id}/matches`).then((r) => r.data)
+
+// GET /api/responses/to-me (отклики на задачи созданные текущим пользователем)
+export const getCreatedTaskApplications = () => api.get('/responses/to-me').then((r) => r.data)
+
+// PATCH /api/responses/{id}/status
+export const updateApplicationStatus = (id, status) => 
+  api.patch(`/responses/${id}/status`, null, { params: { status } }).then((r) => r.data)

@@ -39,11 +39,19 @@ public class TaskApplicationService {
             throw new BadRequestException("You already applied to this task");
         }
 
+        // Определяем владельца задачи (создателя задачи или представителя приюта)
+        Long taskCreatorId = determineTaskOwnerId(task);
+        if (taskCreatorId == null) {
+            throw new BadRequestException("Cannot determine task owner");
+        }
+
         TaskApplication app = new TaskApplication();
         app.setTask(task);
         app.setVolunteer(volunteer);
         app.setMessage(req.message());
         app.setStatus(ApplicationStatus.PENDING);
+        // Сохраняем ID владельца задачи для быстрого поиска
+        app.setTaskCreatorId(taskCreatorId);
         applicationRepository.save(app);
 
         return toResponse(app);
@@ -57,6 +65,27 @@ public class TaskApplicationService {
         assertTaskOwner(task, actor);
 
         return applicationRepository.findByTaskIdOrderByCreatedAtDesc(taskId).stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<TaskApplicationResponse> listForCreator() {
+        User creator = CurrentUser.get();
+        // Проверяем, что пользователь может быть создателем задач (владелец, приют, админ)
+        if (!(creator.getRole() == UserRole.PET_OWNER
+                || creator.getRole() == UserRole.SHELTER_STAFF
+                || creator.getRole() == UserRole.ADMIN)) {
+            throw new AccessDeniedException("Only task creators can view applications to their tasks");
+        }
+        // Администратор видит все отклики
+        if (creator.getRole() == UserRole.ADMIN) {
+            return applicationRepository.findAllByOrderByCreatedAtDesc().stream()
+                    .map(this::toResponse)
+                    .toList();
+        }
+        // Возвращаем отклики, где пользователь является создателем задачи или представителем приюта
+        return applicationRepository.findForUser(creator.getId()).stream()
                 .map(this::toResponse)
                 .toList();
     }
@@ -93,6 +122,27 @@ public class TaskApplicationService {
         applicationRepository.delete(app);
     }
 
+    @Transactional
+    public TaskApplicationResponse updateStatus(Long applicationId, ApplicationStatus newStatus) {
+        User actor = CurrentUser.get();
+        TaskApplication app = applicationRepository.findById(applicationId)
+                .orElseThrow(() -> new NotFoundException("Application not found"));
+        
+        // Проверяем, что текущий пользователь является создателем задачи или представителем приюта
+        if (!isTaskOwnerOrShelterRepresentative(app, actor)) {
+            throw new AccessDeniedException("Only the task creator or shelter representative can update application status");
+        }
+        
+        if (app.getStatus() == ApplicationStatus.PENDING) {
+            app.setStatus(newStatus);
+            applicationRepository.save(app);
+        } else {
+            throw new BadRequestException("Cannot change status of a non-pending application");
+        }
+        
+        return toResponse(app);
+    }
+
     private void assertTaskOwner(Task task, User actor) {
         if (actor.getRole() == UserRole.ADMIN) {
             return;
@@ -100,17 +150,54 @@ public class TaskApplicationService {
         if (task.getCreatedBy() != null && Objects.equals(task.getCreatedBy().getId(), actor.getId())) {
             return;
         }
-        if (task.getShelter() != null && task.getShelter().getCreatedBy() != null
-                && Objects.equals(task.getShelter().getCreatedBy().getId(), actor.getId())) {
+        if (isShelterRepresentative(task, actor)) {
             return;
         }
         throw new AccessDeniedException("Only the task author or shelter representative can view applications");
     }
 
+    private boolean isShelterRepresentative(Task task, User actor) {
+        if (task.getShelter() == null || task.getShelter().getCreatedBy() == null) {
+            return false;
+        }
+        return Objects.equals(task.getShelter().getCreatedBy().getId(), actor.getId());
+    }
+
+    private boolean isTaskOwnerOrShelterRepresentative(TaskApplication app, User actor) {
+        // Администратор может обновлять статус любого отклика
+        if (actor.getRole() == UserRole.ADMIN) {
+            return true;
+        }
+        // Проверяем, является ли пользователь создателем задачи
+        if (Objects.equals(app.getTaskCreatorId(), actor.getId())) {
+            return true;
+        }
+        // Проверяем, является ли пользователь представителем приюта
+        Task task = app.getTask();
+        return isShelterRepresentative(task, actor);
+    }
+
+    private Long determineTaskOwnerId(Task task) {
+        // Первый приоритет: создатель задачи
+        if (task.getCreatedBy() != null) {
+            return task.getCreatedBy().getId();
+        }
+        // Второй приоритет: создатель приюта, если задача принадлежит приюту
+        if (task.getShelter() != null && task.getShelter().getCreatedBy() != null) {
+            return task.getShelter().getCreatedBy().getId();
+        }
+        // Если ни один вариант не подходит, возвращаем null (не должно происходить в нормальных условиях)
+        return null;
+    }
+
     private TaskApplicationResponse toResponse(TaskApplication app) {
         User v = app.getVolunteer();
+        Task t = app.getTask();
         return new TaskApplicationResponse(
                 app.getId(),
+                t.getId(),
+                t.getTitle(),
+                t.getTaskType(),
                 v.getId(),
                 v.getFullName(),
                 v.getEmail(),

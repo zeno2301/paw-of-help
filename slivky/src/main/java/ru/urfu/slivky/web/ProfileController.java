@@ -4,11 +4,13 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import ru.urfu.slivky.model.ApplicationStatus;
 import ru.urfu.slivky.service.ProfileService;
 import ru.urfu.slivky.service.TaskApplicationService;
 import ru.urfu.slivky.web.dto.MyApplicationResponse;
 import ru.urfu.slivky.web.dto.ProfileResponse;
 import ru.urfu.slivky.web.dto.ProfileUpdateRequest;
+import ru.urfu.slivky.web.dto.TaskApplicationResponse;
 
 import java.util.List;
 
@@ -42,5 +44,21 @@ public class ProfileController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void withdrawApplication(@PathVariable Long id) {
         taskApplicationService.withdraw(id);
+    }
+
+    /**
+     * Отклики на задачи, созданные текущим пользователем (роли PET_OWNER, SHELTER_STAFF, ADMIN).
+     */
+    @GetMapping("/created-task-applications")
+    public List<TaskApplicationResponse> createdTaskApplications() {
+        return taskApplicationService.listForCreator();
+    }
+
+    @PatchMapping("/created-task-applications/{id}/status")
+    public TaskApplicationResponse updateApplicationStatus(
+            @PathVariable Long id,
+            @RequestParam ApplicationStatus status
+    ) {
+        return taskApplicationService.updateStatus(id, status);
     }
 }
