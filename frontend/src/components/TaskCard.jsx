@@ -33,11 +33,17 @@ export default function TaskCard({
   const { addResponse } = useApp()
   const { user } = useAuth()
 
+  // Проверяем, является ли задача локальной (созданной при ошибке API)
+  const isLocalTask = task.isLocal || task.id > 1000000000 // ID как timestamp указывает на локальную задачу
+
   const handleApply = async () => {
     if (applied || loading) return
     setLoading(true)
     try {
-      await api.post(`/tasks/${task.id}/applications`, { message: '' })
+      if (!isLocalTask) {
+        // Для реальных задач отправляем запрос на сервер
+        await api.post(`/tasks/${task.id}/applications`, { message: '' })
+      }
       appliedCache.add(task.id)
       setApplied(true)
       onApplied?.()
@@ -49,6 +55,14 @@ export default function TaskCard({
       if (err.response?.status === 400) {
         appliedCache.add(task.id)
         setApplied(true)
+        // Также добавляем отклик в глобальное состояние
+        addResponse(task.id)
+      }
+      // Для локальных задач игнорируем ошибки 404
+      else if (isLocalTask && err.response?.status === 404) {
+        appliedCache.add(task.id)
+        setApplied(true)
+        addResponse(task.id)
       }
     } finally {
       setLoading(false)
@@ -74,15 +88,15 @@ export default function TaskCard({
   return (
     <div className={`flex flex-col bg-white border border-slate-100 rounded-xl shadow-sm p-5 gap-3 ${showNoButton ? 'min-h-0' : ''}`}>
       <div>
-        <Badge className="bg-blue-50 text-blue-600">
+        <Badge className=\"bg-blue-50 text-blue-600\">
           {TASK_TYPE_LABELS[task.taskType] ?? task.taskType}
         </Badge>
       </div>
 
-      <div className="flex flex-col gap-1 flex-1">
-        <h3 className="font-semibold text-slate-900 text-sm leading-snug">{task.title}</h3>
+      <div className=\"flex flex-col gap-1 flex-1\">
+        <h3 className=\"font-semibold text-slate-900 text-sm leading-snug\">{task.title}</h3>
         {task.description && (
-          <p className="text-slate-500 text-xs leading-relaxed line-clamp-3">{task.description}</p>
+          <p className=\"text-slate-500 text-xs leading-relaxed line-clamp-3\">{task.description}</p>
         )}
       </div>
 
@@ -90,24 +104,24 @@ export default function TaskCard({
       <div className={`flex items-center ${showNoButton ? 'justify-between' : 'gap-4'} text-xs text-slate-400`}>
         {/* Слева: иконка лапки + тип животного */}
         {animalDisplay && (
-          <span className="flex items-center gap-1">
+          <span className=\"flex items-center gap-1\">
             <PawPrint size={13} />
             {animalDisplay}
           </span>
         )}
         
         {/* Справа: иконка календаря + дата */}
-        <span className="flex items-center gap-1">
+        <span className=\"flex items-center gap-1\">
           <Calendar size={13} />
           {formattedDate}
         </span>
       </div>
 
-      {/* Кнопка "Подробнее" - если передан onDetails */}
+      {/* Кнопка \"Подробнее\" - если передан onDetails */}
       {showDetailsButton && (
         <button
           onClick={() => onDetails(task)}
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors"
+          className=\"w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors\"
         >
           Подробнее
         </button>
@@ -118,11 +132,11 @@ export default function TaskCard({
         <button
           onClick={handleApply}
           disabled={loading || applied}
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors disabled:opacity-50"
+          className=\"w-full bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold py-2.5 rounded-lg transition-colors disabled:opacity-50\"
         >
           {applied ? 'Отклик отправлен ✓' : loading ? 'Отправляем...' : 'Откликнуться'}
         </button>
       )}
     </div>
   )
-}
+}"

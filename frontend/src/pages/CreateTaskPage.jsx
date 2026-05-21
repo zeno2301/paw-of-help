@@ -20,6 +20,13 @@ const TASK_TYPES = [
   { value: 'OTHER', label: 'Другое' },
 ]
 
+const PRIORITIES = [
+  { value: 'URGENT', label: 'Срочный' },
+  { value: 'HIGH', label: 'Высокий' },
+  { value: 'NORMAL', label: 'Обычный' },
+  { value: 'LOW', label: 'Низкий' },
+]
+
 const ANIMAL_TYPES = [
   { value: 'DOG', label: 'Собака' },
   { value: 'CAT', label: 'Кошка' },
@@ -40,7 +47,11 @@ export default function CreateTaskPage() {
     formState: { errors, isSubmitting },
     setError,
   } = useForm({
-    defaultValues: { taskType: '', animalType: '' },
+    defaultValues: { 
+      taskType: '', 
+      priority: 'NORMAL',
+      animalType: '',
+    },
   })
 
   const isVolunteer = user?.role === 'VOLUNTEER'
@@ -56,30 +67,33 @@ export default function CreateTaskPage() {
     try {
       // Находим label выбранного типа задачи для title
       const taskTypeLabel = TASK_TYPES.find(t => t.value === data.taskType)?.label || data.taskType
-      const animalTypeLabel = ANIMAL_TYPES.find(a => a.value === data.animalType)?.label || data.animalType
       
-      // Создаем новую задачу
-      const newTask = {
-        id: Date.now(), // уникальный ID
-        title: data.title || taskTypeLabel, // используем введенное название или тип задачи
+      // Создаем объект для отправки на сервер
+      const taskData = {
+        title: data.title || taskTypeLabel,
         description: data.description,
         taskType: data.taskType,
-        animalType: data.animalType,
-        animalTypeLabel: animalTypeLabel, // для отображения в карточке
-        deadline: data.deadline || null, // дата в формате YYYY-MM-DD
-        address: data.address || '',
-        createdById: user?.id, // ID создателя задачи
-        // Дополнительные поля для совместимости
-        scheduledStart: data.deadline ? new Date(data.deadline).toISOString() : undefined,
-        author: { 
-          type: user?.role === 'SHELTER_STAFF' ? 'shelter' : 'owner', 
-          name: user?.fullName || 'Пользователь', 
-          contact: user?.email || '' 
-        },
+        priority: data.priority || 'NORMAL',
+        // animalId: null, // пока не реализовано создание животных
+        // shelterId: null, // пока не реализовано
+        // requiredSkillIds: [], // пока не реализовано
+        address: data.address || undefined,
+        // Дополнительные поля для фронтенда (не отправляются на сервер)
+        animalType: data.animalType || undefined,
       }
 
-      // Добавляем задачу в глобальный массив
-      await addTask(newTask)
+      // Обработка даты: преобразуем в формат YYYY-MM-DDTHH:mm:ss
+      if (data.deadline) {
+        // deadline в формате YYYY-MM-DD (input type="date")
+        // Добавляем время 00:00:00
+        taskData.scheduledStart = `${data.deadline}T00:00:00`
+      }
+
+      // Удаляем undefined поля
+      Object.keys(taskData).forEach(key => taskData[key] === undefined && delete taskData[key])
+
+      // Добавляем задачу через API
+      await addTask(taskData)
       
       // Перенаправляем на ленту задач
       navigate('/tasks')
@@ -91,6 +105,8 @@ export default function CreateTaskPage() {
   }
 
   const descriptionValue = watch('description')
+  const priorityValue = watch('priority')
+  const animalTypeValue = watch('animalType')
 
   return (
     <div className="flex min-h-screen bg-slate-50" style={{ fontFamily: 'Inter, sans-serif' }}>
@@ -117,14 +133,14 @@ export default function CreateTaskPage() {
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
 
               {/* Название задачи */}
-              <Field label="Название задачи (необязательно)">
+              <Field label="Название задачи *">
                 <input
                   type="text"
-                  placeholder="Введите название задачи или оставьте пустым для автоматического"
+                  placeholder="Введите название задачи"
                   className={inputCls(errors.title)}
-                  {...register('title')}
+                  {...register('title', { required: 'Введите название задачи' })}
                 />
-                <p className="text-xs text-slate-400 mt-1">Если оставить пустым, будет использован тип задачи</p>
+                {errors.title && <Err>{errors.title.message}</Err>}
               </Field>
 
               {/* Тип задачи */}
@@ -146,23 +162,40 @@ export default function CreateTaskPage() {
                 {errors.taskType && <Err>{errors.taskType.message}</Err>}
               </Field>
 
-              {/* Тип животного */}
-              <Field label="Тип животного *">
+              {/* Приоритет */}
+              <Field label="Приоритет">
                 <Select
-                  value={watch('animalType')}
-                  onValueChange={(v) => setValue('animalType', v, { shouldValidate: true })}
+                  value={priorityValue}
+                  onValueChange={(v) => setValue('priority', v)}
                 >
-                  <SelectTrigger className={focusCls(errors.animalType)}>
-                    <SelectValue placeholder="Выберите тип животного" />
+                  <SelectTrigger className={focusCls()}>
+                    <SelectValue placeholder="Выберите приоритет" />
                   </SelectTrigger>
                   <SelectContent>
-                    {ANIMAL_TYPES.map((a) => (
-                      <SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>
+                    {PRIORITIES.map((p) => (
+                      <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                <input type="hidden" {...register('animalType', { required: 'Выберите тип животного' })} />
-                {errors.animalType && <Err>{errors.animalType.message}</Err>}
+                <input type="hidden" {...register('priority')} />
+              </Field>
+
+              {/* Тип животного (необязательно, только для отображения) */}
+              <Field label="Тип животного (необязательно)">
+                <Select
+                  value={animalTypeValue}
+                  onValueChange={(v) => setValue('animalType', v)}
+                >
+                  <SelectTrigger className={focusCls()}>
+                    <SelectValue placeholder="Выберите тип животного" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ANIMAL_TYPES.map((t) => (
+                      <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <input type="hidden" {...register('animalType')} />
               </Field>
 
               {/* Описание */}

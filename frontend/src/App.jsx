@@ -62,7 +62,11 @@ function AppProvider({ children }) {
   const [responses, setResponses] = useState(INITIAL_RESPONSES)
 
   // Глобальное состояние текущего пользователя (волонтёра)
-  const [currentUser, setCurrentUser] = useState(null)
+  const [currentUser, setCurrentUser] = useState(() => {
+    // Инициализируем currentUser из данных пользователя при загрузке
+    const savedUser = localStorage.getItem('user')
+    return savedUser ? JSON.parse(savedUser) : null
+  })
 
   // Загрузка задач при монтировании
   useEffect(() => {
@@ -83,6 +87,22 @@ function AppProvider({ children }) {
     }
     loadTasks()
   }, [])
+
+  // Обновляем currentUser при изменении user
+  useEffect(() => {
+    if (user) {
+      setCurrentUser(prev => ({
+        ...(prev || {}),
+        id: user.id,
+        email: user.email,
+        fullName: user.fullName,
+        name: user.fullName,
+        role: user.role,
+      }))
+    } else {
+      setCurrentUser(null)
+    }
+  }, [user])
 
   // Загрузка профиля приюта, если пользователь является сотрудником приюта
   useEffect(() => {
@@ -114,31 +134,34 @@ function AppProvider({ children }) {
   }, [user])
 
   // Функция для добавления новой задачи в глобальный массив
-  const addTask = async (newTask) => {
+  const addTask = async (taskData) => {
+    // Извлекаем поля, которые не должны отправляться на сервер
+    const { animalType, ...apiData } = taskData
+    
     try {
       // Пытаемся отправить задачу на сервер
-      const createdTask = await apiCreateTask(newTask)
+      const createdTask = await apiCreateTask(apiData)
+      // Добавляем animalType к задаче, если он был передан
+      if (animalType) {
+        createdTask.animalType = animalType
+      }
       // Добавляем задачу в локальное состояние (в начало списка)
       setTasks(prevTasks => [createdTask, ...prevTasks])
       return createdTask
     } catch (err) {
       console.error('Failed to create task via API, using local state:', err)
-      // Если API недоступно, создаем локальную задачу
+      // Если API недоступно, создаем локальную задачу (только для отображения)
       const localTask = {
-        ...newTask,
-        // Убедимся, что есть все необходимые поля
-        id: newTask.id || Date.now(),
-        animalType: newTask.animalType || 'DOG',
-        author: newTask.author || { 
+        ...taskData, // Включаем все поля, включая animalType
+        id: Date.now(),
+        isLocal: true, // Помечаем как локальную задачу
+        // Добавляем дополнительные поля для совместимости
+        author: { 
           type: user?.role === 'SHELTER_STAFF' ? 'shelter' : 'owner', 
           name: user?.fullName || 'Пользователь', 
           contact: user?.email || '' 
         },
-        createdById: user?.id || null, // ID создателя задачи
-        address: newTask.address || 'Адрес не указан',
-        scheduledStart: newTask.scheduledStart || newTask.deadline ? new Date(newTask.deadline).toISOString() : undefined,
-        // Для совместимости с существующим кодом
-        deadline: newTask.deadline || null,
+        createdById: user?.id || null,
       }
       // Добавляем задачу в локальное состояние (в начало списка)
       setTasks(prevTasks => [localTask, ...prevTasks])
@@ -165,13 +188,15 @@ function AppProvider({ children }) {
 
   // Функция для обновления данных текущего пользователя (волонтёра)
   const updateCurrentUser = (userData) => {
-    setCurrentUser(prev => ({ ...prev, ...userData }))
+    const updated = { ...currentUser, ...userData }
+    setCurrentUser(updated)
   }
 
   // Функция для добавления отклика на задачу
   const addResponse = (taskId) => {
-    if (!currentUser) {
-      console.error('Cannot add response: currentUser is not set')
+    const userData = currentUser || user
+    if (!userData) {
+      console.error('Cannot add response: user is not set')
       return null
     }
 
@@ -187,13 +212,13 @@ function AppProvider({ children }) {
       taskId,
       taskTitle: task.title,
       taskCreatorId: task.createdById || task.author?.id || null,
-      volunteerId: currentUser.id,
-      volunteerName: currentUser.name || currentUser.fullName || 'Волонтёр',
-      volunteerPhone: currentUser.phone || '',
-      volunteerEmail: currentUser.email || '',
-      volunteerSkills: currentUser.skills || [],
-      volunteerAbout: currentUser.about || '',
-      volunteerRating: currentUser.rating || 0,
+      volunteerId: userData.id,
+      volunteerName: userData.name || userData.fullName || 'Волонтёр',
+      volunteerPhone: userData.phone || '',
+      volunteerEmail: userData.email || '',
+      volunteerSkills: userData.skills || [],
+      volunteerAbout: userData.about || '',
+      volunteerRating: userData.rating || 0,
       status: 'PENDING', // Используем верхний регистр для единообразия
     }
 
@@ -226,14 +251,14 @@ function AppProvider({ children }) {
     updateResponseStatus,
     currentUser,
     updateCurrentUser,
-  }), [tasks, tasksLoading, tasksError, shelterProfile, shelterProfileLoading, shelterProfileError, volunteers, responses, currentUser])
+  }), [tasks, tasksLoading, tasksError, shelterProfile, shelterProfileLoading, shelterProfileError, volunteers, responses, currentUser, user])
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }
 
 function PrivateRoute({ children }) {
   const { token } = useAuth()
-  return token ? children : <Navigate to="/login" replace />
+  return token ? children : <Navigate to=\"/login\" replace />
 }
 
 // Компонент для рендеринга маршрутов в зависимости от роли
@@ -246,42 +271,42 @@ function AuthenticatedRoutes() {
 
   return (
     <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
+      <Route path=\"/\" element={<HomePage />} />
+      <Route path=\"/login\" element={<LoginPage />} />
+      <Route path=\"/register\" element={<RegisterPage />} />
       
       {/* Общие маршруты для всех авторизованных пользователей */}
-      <Route path="/dashboard" element={<PrivateRoute><DashboardPage /></PrivateRoute>} />
-      <Route path="/profile" element={<PrivateRoute><ProfilePage /></PrivateRoute>} />
-      <Route path="/tasks" element={<PrivateRoute><TasksPage /></PrivateRoute>} />
+      <Route path=\"/dashboard\" element={<PrivateRoute><DashboardPage /></PrivateRoute>} />
+      <Route path=\"/profile\" element={<PrivateRoute><ProfilePage /></PrivateRoute>} />
+      <Route path=\"/tasks\" element={<PrivateRoute><TasksPage /></PrivateRoute>} />
       
       {/* Маршруты для владельцев и приютов (создателей задач) */}
       {(isPetOwner || isShelter || isAdmin) && (
-        <Route path="/create-task" element={<PrivateRoute><CreateTaskPage /></PrivateRoute>} />
+        <Route path=\"/create-task\" element={<PrivateRoute><CreateTaskPage /></PrivateRoute>} />
       )}
       
-      {/* Маршрут "Подбор волонтёров" для владельцев и приютов */}
+      {/* Маршрут \"Подбор волонтёров\" для владельцев и приютов */}
       {(isPetOwner || isShelter || isAdmin) && (
-        <Route path="/shelter-volunteers" element={<PrivateRoute><ShelterVolunteersPage /></PrivateRoute>} />
+        <Route path=\"/shelter-volunteers\" element={<PrivateRoute><ShelterVolunteersPage /></PrivateRoute>} />
       )}
       
-      {/* Маршрут "Мои отклики" только для волонтёров и админов */}
+      {/* Маршрут \"Мои отклики\" только для волонтёров и админов */}
       {(isVolunteer || isAdmin) && (
-        <Route path="/my-applications" element={<PrivateRoute><MyApplicationsPage /></PrivateRoute>} />
+        <Route path=\"/my-applications\" element={<PrivateRoute><MyApplicationsPage /></PrivateRoute>} />
       )}
       
-      {/* Маршрут "Подбор задач" только для волонтёров и админов */}
+      {/* Маршрут \"Подбор задач\" только для волонтёров и админов */}
       {(isVolunteer || isAdmin) && (
-        <Route path="/match" element={<PrivateRoute><MatchPage /></PrivateRoute>} />
+        <Route path=\"/match\" element={<PrivateRoute><MatchPage /></PrivateRoute>} />
       )}
 
-      {/* Маршрут "Отклики на задачи" только для владельцев и приютов */}
+      {/* Маршрут \"Отклики на задачи\" только для владельцев и приютов */}
       {(isPetOwner || isShelter || isAdmin) && (
-        <Route path="/responses" element={<PrivateRoute><ResponsesPage /></PrivateRoute>} />
+        <Route path=\"/responses\" element={<PrivateRoute><ResponsesPage /></PrivateRoute>} />
       )}
       
-      {/* Резервный редирект для несуществующих маршрутов */}
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      {/* Резервный редирект для несуществующих маршр��тов */}
+      <Route path=\"*\" element={<Navigate to=\"/dashboard\" replace />} />
     </Routes>
   )
 }
@@ -292,4 +317,4 @@ export default function App() {
       <AuthenticatedRoutes />
     </AppProvider>
   )
-}
+}"
