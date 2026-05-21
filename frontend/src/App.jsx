@@ -95,7 +95,7 @@ export function useApp() {
 function AppProvider({ children }) {
   const { user } = useAuth()
   
-  // Глобальное состояние задач
+  // Глобальное состояние задач - ЕДИНЫЙ ИСТОЧНИК ПРАВДЫ
   const [tasks, setTasks] = useState([])
   const [tasksLoading, setTasksLoading] = useState(false)
   const [tasksError, setTasksError] = useState(null)
@@ -154,26 +154,35 @@ function AppProvider({ children }) {
     loadShelterProfile()
   }, [user])
 
-  // Функция для добавления новой задачи
+  // Функция для добавления новой задачи в глобальный массив
   const addTask = async (newTask) => {
     try {
-      // Отправляем задачу на сервер
+      // Пытаемся отправить задачу на сервер
       const createdTask = await apiCreateTask(newTask)
-      // Добавляем задачу в локальное состояние
+      // Добавляем задачу в локальное состояние (в начало списка)
       setTasks(prevTasks => [createdTask, ...prevTasks])
       return createdTask
     } catch (err) {
-      console.error('Failed to create task:', err)
-      // Если API недоступно, добавляем моковую задачу
-      const mockTask = {
+      console.error('Failed to create task via API, using local state:', err)
+      // Если API недоступно, создаем локальную задачу
+      const localTask = {
         ...newTask,
-        id: Date.now(),
+        // Убедимся, что есть все необходимые поля
+        id: newTask.id || Date.now(),
         animalType: newTask.animalType || 'DOG',
-        author: { type: 'shelter', name: shelterProfile.name, contact: shelterProfile.email },
+        author: newTask.author || { 
+          type: user?.role === 'SHELTER_STAFF' ? 'shelter' : 'owner', 
+          name: user?.fullName || 'Пользователь', 
+          contact: user?.email || '' 
+        },
         address: newTask.address || 'Адрес не указан',
+        scheduledStart: newTask.scheduledStart || newTask.deadline ? new Date(newTask.deadline).toISOString() : undefined,
+        // Для совместимости с существующим кодом
+        deadline: newTask.deadline || null,
       }
-      setTasks(prevTasks => [mockTask, ...prevTasks])
-      return mockTask
+      // Добавляем задачу в локальное состояние (в начало списка)
+      setTasks(prevTasks => [localTask, ...prevTasks])
+      return localTask
     }
   }
 

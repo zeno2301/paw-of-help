@@ -20,6 +20,12 @@ const TASK_TYPES = [
   { value: 'OTHER', label: 'Другое' },
 ]
 
+const ANIMAL_TYPES = [
+  { value: 'DOG', label: 'Собака' },
+  { value: 'CAT', label: 'Кошка' },
+  { value: 'OTHER', label: 'Другое' },
+]
+
 export default function CreateTaskPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -34,7 +40,7 @@ export default function CreateTaskPage() {
     formState: { errors, isSubmitting },
     setError,
   } = useForm({
-    defaultValues: { taskType: '' },
+    defaultValues: { taskType: '', animalType: '' },
   })
 
   const isVolunteer = user?.role === 'VOLUNTEER'
@@ -48,20 +54,30 @@ export default function CreateTaskPage() {
     setDescriptionError(false)
 
     try {
-      // Создаем новую задачу в формате API
+      // Находим label выбранного типа задачи для title
+      const taskTypeLabel = TASK_TYPES.find(t => t.value === data.taskType)?.label || data.taskType
+      const animalTypeLabel = ANIMAL_TYPES.find(a => a.value === data.animalType)?.label || data.animalType
+      
+      // Создаем новую задачу
       const newTask = {
-        title: data.title || `Задача от ${user?.fullName || 'пользователя'}`,
+        id: Date.now(), // уникальный ID
+        title: data.title || taskTypeLabel, // используем введенное название или тип задачи
         description: data.description,
         taskType: data.taskType,
+        animalType: data.animalType,
+        animalTypeLabel: animalTypeLabel, // для отображения в карточке
+        deadline: data.deadline || null, // дата в формате YYYY-MM-DD
         address: data.address || '',
-        scheduledStart: data.scheduledStart
-          ? new Date(data.scheduledStart).toISOString()
-          : undefined,
-        // priority можно не указывать, по умолчанию NORMAL
-        // animalId, shelterId, requiredSkillIds - пока не используем
+        // Дополнительные поля для совместимости
+        scheduledStart: data.deadline ? new Date(data.deadline).toISOString() : undefined,
+        author: { 
+          type: user?.role === 'SHELTER_STAFF' ? 'shelter' : 'owner', 
+          name: user?.fullName || 'Пользователь', 
+          contact: user?.email || '' 
+        },
       }
 
-      // Добавляем задачу через API
+      // Добавляем задачу в глобальный массив
       await addTask(newTask)
       
       // Перенаправляем на ленту задач
@@ -100,24 +116,24 @@ export default function CreateTaskPage() {
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
 
               {/* Название задачи */}
-              <Field label="Название задачи">
+              <Field label="Название задачи (необязательно)">
                 <input
                   type="text"
-                  placeholder="Введите название задачи"
+                  placeholder="Введите название задачи или оставьте пустым для автоматического"
                   className={inputCls(errors.title)}
-                  {...register('title', { required: 'Введите название задачи' })}
+                  {...register('title')}
                 />
-                {errors.title && <Err>{errors.title.message}</Err>}
+                <p className="text-xs text-slate-400 mt-1">Если оставить пустым, будет использован тип задачи</p>
               </Field>
 
               {/* Тип задачи */}
-              <Field label="Тип задачи">
+              <Field label="Тип задачи *">
                 <Select
                   value={watch('taskType')}
                   onValueChange={(v) => setValue('taskType', v, { shouldValidate: true })}
                 >
                   <SelectTrigger className={focusCls(errors.taskType)}>
-                    <SelectValue placeholder="Выберите тип" />
+                    <SelectValue placeholder="Выберите тип задачи" />
                   </SelectTrigger>
                   <SelectContent>
                     {TASK_TYPES.map((t) => (
@@ -129,8 +145,27 @@ export default function CreateTaskPage() {
                 {errors.taskType && <Err>{errors.taskType.message}</Err>}
               </Field>
 
+              {/* Тип животного */}
+              <Field label="Тип животного *">
+                <Select
+                  value={watch('animalType')}
+                  onValueChange={(v) => setValue('animalType', v, { shouldValidate: true })}
+                >
+                  <SelectTrigger className={focusCls(errors.animalType)}>
+                    <SelectValue placeholder="Выберите тип животного" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ANIMAL_TYPES.map((a) => (
+                      <SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <input type="hidden" {...register('animalType', { required: 'Выберите тип животного' })} />
+                {errors.animalType && <Err>{errors.animalType.message}</Err>}
+              </Field>
+
               {/* Описание */}
-              <Field label="Описание">
+              <Field label="Описание *">
                 <div className="relative">
                   <Textarea
                     placeholder="Опишите детали задачи..."
@@ -153,7 +188,7 @@ export default function CreateTaskPage() {
               </Field>
 
               {/* Адрес */}
-              <Field label="Адрес">
+              <Field label="Адрес (необязательно)">
                 <input
                   type="text"
                   placeholder="Москва, ул. Примерная, 1"
@@ -163,11 +198,11 @@ export default function CreateTaskPage() {
               </Field>
 
               {/* Срок выполнения */}
-              <Field label="Срок выполнения">
+              <Field label="Срок выполнения (необязательно)">
                 <input
                   type="date"
-                  className={inputCls(errors.scheduledStart)}
-                  {...register('scheduledStart')}
+                  className={inputCls(errors.deadline)}
+                  {...register('deadline')}
                 />
               </Field>
 
