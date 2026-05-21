@@ -68,6 +68,7 @@ export default function CreateTaskPage() {
         animalTypeLabel: animalTypeLabel, // для отображения в карточке
         deadline: data.deadline || null, // дата в формате YYYY-MM-DD
         address: data.address || '',
+        creatorId: user?.id, // ID создателя задачи
         // Дополнительные поля для совместимости
         scheduledStart: data.deadline ? new Date(data.deadline).toISOString() : undefined,
         author: { 

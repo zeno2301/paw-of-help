@@ -13,8 +13,13 @@ export default function ResponsesPage() {
   const [selectedVolunteer, setSelectedVolunteer] = useState(null)
   const [showContactInfo, setShowContactInfo] = useState(false)
 
+  // Фильтруем отклики: показываем только те, которые адресованы текущему владельцу/приюту
+  const myResponses = responses.filter(response => 
+    response.taskCreatorId === user?.id || response.taskCreatorId === 'unknown'
+  )
+
   // Объединяем данные: для каждого отклика находим задачу, данные волонтёра берём из самого отклика
-  const enrichedResponses = responses.map(response => {
+  const enrichedResponses = myResponses.map(response => {
     const task = tasks.find(t => t.id === response.taskId)
     return {
       ...response,

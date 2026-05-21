@@ -15,65 +15,8 @@ import MatchPage from './pages/MatchPage'
 import ShelterVolunteersPage from './pages/ShelterVolunteersPage'
 import ResponsesPage from './pages/ResponsesPage'
 
-// Моковые задачи для инициализации (если API недоступно)
-const INITIAL_TASKS = [
-  {
-    id: 1,
-    title: 'Выгул собаки в Сокольниках',
-    taskType: 'CARE',
-    description: 'Нужен волонтёр для ежедневного выгула лабрадора. Район Сокольники, утром и вечером.',
-    scheduledStart: '2026-05-01T10:00:00',
-    animalType: 'DOG',
-    author: { type: 'owner', name: 'Анна Петрова', contact: '+7 916 123 45 67' },
-    address: 'Москва, парк Сокольники',
-  },
-  {
-    id: 2,
-    title: 'Транспортировка кошки к ветеринару',
-    taskType: 'TRANSPORT',
-    description: 'Требуется помощь с перевозкой кошки в клинику на Арбате. Кошка спокойная, переноска есть.',
-    scheduledStart: '2026-04-28T14:00:00',
-    animalType: 'CAT',
-    author: { type: 'owner', name: 'Игорь Смирнов', contact: '@igor_help' },
-  },
-  {
-    id: 3,
-    title: 'Уход за животными в приюте',
-    taskType: 'CARE',
-    description: 'Волонтёры нужны для кормления и ухода за животными. Работа 3 часа в день.',
-    scheduledStart: '2026-04-30T09:00:00',
-    animalType: null,
-    author: { type: 'shelter', name: 'Приют "Добрые руки"', contact: '+7 495 000 11 22' },
-    address: 'Москва, ул. Лесная, 5',
-  },
-  {
-    id: 4,
-    title: 'Фотосессия для животных приюта',
-    taskType: 'PHOTO',
-    description: 'Ищем волонтёра-фотографа для съёмки животных с целью размещения анкет на сайте.',
-    scheduledStart: '2026-05-03T12:00:00',
-    animalType: null,
-    author: { type: 'shelter', name: 'Приют "Лапки"', contact: '+7 495 333 44 55' },
-  },
-  {
-    id: 5,
-    title: 'Ветеринарная помощь на выезде',
-    taskType: 'MEDICAL',
-    description: 'Нужен волонтёр с медицинскими знаниями для осмотра бездомных животных в парке Горького.',
-    scheduledStart: '2026-05-02T11:00:00',
-    animalType: null,
-    author: { type: 'shelter', name: 'Фонд "Зоозащита"', contact: '@zoozashita' },
-  },
-  {
-    id: 6,
-    title: 'Передержка щенка на 2 недели',
-    taskType: 'FOSTER',
-    description: 'Ищем временный дом для щенка 3 месяца. Все прививки сделаны, корм предоставляем.',
-    scheduledStart: '2026-05-05T10:00:00',
-    animalType: 'DOG',
-    author: { type: 'owner', name: 'Мария Козлова', contact: '+7 903 555 66 77' },
-  },
-]
+// Моковые задачи для инициализации (если API недоступно) - пустой массив
+const INITIAL_TASKS = []
 
 // Дефолтный профиль приюта
 const DEFAULT_SHELTER_PROFILE = {
@@ -236,6 +179,7 @@ function AppProvider({ children }) {
           name: user?.fullName || 'Пользователь', 
           contact: user?.email || '' 
         },
+        creatorId: user?.id || 'unknown', // ID создателя задачи
         address: newTask.address || 'Адрес не указан',
         scheduledStart: newTask.scheduledStart || newTask.deadline ? new Date(newTask.deadline).toISOString() : undefined,
         // Для совместимости с существующим кодом
@@ -276,15 +220,25 @@ function AppProvider({ children }) {
       return null
     }
 
+    // Находим задачу, чтобы получить данные создателя
+    const task = tasks.find(t => t.id === taskId)
+    if (!task) {
+      console.error('Task not found:', taskId)
+      return null
+    }
+
     const newResponse = {
       id: Date.now(),
       taskId,
+      taskTitle: task.title,
+      taskCreatorId: task.creatorId || task.author?.id || 'unknown',
       volunteerId: currentUser.id,
       volunteerName: currentUser.name || currentUser.fullName || 'Волонтёр',
       volunteerPhone: currentUser.phone || '',
       volunteerEmail: currentUser.email || '',
       volunteerSkills: currentUser.skills || [],
       volunteerAbout: currentUser.about || '',
+      volunteerRating: currentUser.rating || 0,
       status: 'pending',
     }
 
