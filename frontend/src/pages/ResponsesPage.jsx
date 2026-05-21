@@ -22,7 +22,21 @@ export default function ResponsesPage() {
     setLoading(true)
     try {
       const data = await getCreatedTaskApplications()
-      setApplications(data)
+      console.log('Applications data from API:', data)
+      console.log('Data type:', typeof data)
+      console.log('Is array?', Array.isArray(data))
+      if (Array.isArray(data)) {
+        setApplications(data)
+        console.log('Applications count:', data.length)
+        if (data.length > 0) {
+          console.log('First application:', data[0])
+          console.log('Status of first:', data[0].status)
+          console.log('Volunteer name:', data[0].volunteerName)
+        }
+      } else {
+        console.error('Expected array but got:', data)
+        setApplications([])
+      }
     } catch (err) {
       console.error('Failed to load applications:', err)
       setApplications([])
@@ -66,9 +80,9 @@ export default function ResponsesPage() {
 
   const handleDecline = async (applicationId) => {
     try {
-      await updateApplicationStatus(applicationId, 'DECLINED')
+      await updateApplicationStatus(applicationId, 'REJECTED')
       setApplications(prev => prev.map(app => 
-        app.id === applicationId ? { ...app, status: 'DECLINED' } : app
+        app.id === applicationId ? { ...app, status: 'REJECTED' } : app
       ))
     } catch (err) {
       console.error('Failed to decline application:', err)
@@ -76,10 +90,14 @@ export default function ResponsesPage() {
     }
   }
 
-  // Группируем отклики по статусу (бэкенд возвращает заглавными буквами)
-  const pendingApplications = applications.filter(app => app.status === 'PENDING')
-  const acceptedApplications = applications.filter(app => app.status === 'ACCEPTED')
-  const declinedApplications = applications.filter(app => app.status === 'DECLINED')
+  // Группируем отклики по статусу (регистронезависимая проверка)
+  const pendingApplications = applications.filter(app => app.status?.toUpperCase() === 'PENDING')
+  const acceptedApplications = applications.filter(app => app.status?.toUpperCase() === 'ACCEPTED')
+  const rejectedApplications = applications.filter(app => app.status?.toUpperCase() === 'REJECTED')
+
+  console.log('Filtered pending:', pendingApplications.length)
+  console.log('Filtered accepted:', acceptedApplications.length)
+  console.log('Filtered rejected:', rejectedApplications.length)
 
   return (
     <div className="flex min-h-screen bg-slate-50" style={{ fontFamily: 'Inter, sans-serif' }}>
@@ -126,7 +144,7 @@ export default function ResponsesPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-slate-500">Отклонённые</p>
-                <p className="text-3xl font-bold text-red-600 mt-2">{declinedApplications.length}</p>
+                <p className="text-3xl font-bold text-red-600 mt-2">{rejectedApplications.length}</p>
               </div>
               <div className="w-12 h-12 rounded-full bg-red-50 flex items-center justify-center">
                 <XCircle size={20} className="text-red-600" />
@@ -184,11 +202,11 @@ export default function ResponsesPage() {
         )}
 
         {/* Отклонённые отклики (свёрнутый раздел) */}
-        {declinedApplications.length > 0 && (
+        {rejectedApplications.length > 0 && (
           <div className="space-y-6 mt-12">
-            <h2 className="text-xl font-bold text-slate-900">Отклонённые ({declinedApplications.length})</h2>
+            <h2 className="text-xl font-bold text-slate-900">Отклонённые ({rejectedApplications.length})</h2>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {declinedApplications.slice(0, 4).map((application) => (
+              {rejectedApplications.slice(0, 4).map((application) => (
                 <ApplicationCard
                   key={application.id}
                   application={application}
@@ -251,8 +269,8 @@ function ApplicationCard({ application, onShowProfile, onAccept, onDecline, show
     ? new Date(application.createdAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
     : 'Дата не указана'
 
-  // Статус приходит в верхнем регистре от бэкенда
-  const status = application.status
+  // Приводим статус к верхнему регистру для единообразия
+  const status = application.status?.toUpperCase()
 
   return (
     <div className="flex flex-col bg-white border border-slate-100 rounded-xl shadow-sm p-5 gap-4">
@@ -266,8 +284,8 @@ function ApplicationCard({ application, onShowProfile, onAccept, onDecline, show
         <div className="flex-1">
           <h4 className="font-medium text-slate-900 text-sm">{application.volunteerName}</h4>
           <p className="text-slate-500 text-xs">Email: {application.volunteerEmail}</p>
-          {application.volunteerPhone && (
-            <p className="text-slate-500 text-xs">Телефон: {application.volunteerPhone}</p>
+          {application.taskTitle && (
+            <p className="text-slate-500 text-xs mt-1">Задача: {application.taskTitle}</p>
           )}
           {application.message && (
             <p className="text-slate-500 text-xs mt-1 italic">«{application.message}»</p>
