@@ -121,6 +121,12 @@ export default function RegisterPage() {
           {/* VOLUNTEER */}
           {role === 'VOLUNTEER' && (
             <div className="space-y-4 pt-1">
+              <Field label="Имя">
+                <Input type="text" required value={form.fullName} onChange={set('fullName')} />
+              </Field>
+              <Field label="Телефон">
+                <Input type="tel" required value={form.phone} onChange={set('phone')} placeholder="+7 999 000 00 00" />
+              </Field>
               <div className="space-y-2.5">
                 <p className="text-sm font-medium text-slate-900">Навыки</p>
                 {skills.map((skill) => (

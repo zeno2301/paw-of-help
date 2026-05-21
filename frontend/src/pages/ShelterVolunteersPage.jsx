@@ -5,8 +5,9 @@ import { Dialog, DialogContent } from '../components/ui/Dialog'
 import { Avatar, AvatarFallback } from '../components/ui/Avatar'
 import { User, Phone, Mail, Loader2 } from 'lucide-react'
 import api from '../api/client'
+import { useApp } from '../App'
 
-// Моковые данные волонтёров
+// Моковые данные волонтёров (используются только если в глобальном состоянии нет волонтёров)
 const MOCK_VOLUNTEERS = [
   {
     id: 1,
@@ -55,15 +56,21 @@ const MOCK_VOLUNTEERS = [
 ]
 
 export default function ShelterVolunteersPage() {
-  const [volunteers, setVolunteers] = useState([])
-  const [loading, setLoading] = useState(true)
+  const { volunteers, setVolunteers } = useApp()
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [selectedVolunteer, setSelectedVolunteer] = useState(null)
   const [showContactInfo, setShowContactInfo] = useState(false)
 
   useEffect(() => {
+    // Если в глобальном состоянии уже есть волонтёры, не загружаем повторно
+    if (volunteers.length > 0) {
+      return
+    }
+    
     // Сначала пытаемся загрузить волонтёров через API
     const loadVolunteers = async () => {
+      setLoading(true)
       try {
         // Здесь можно добавить реальный запрос к API, когда он будет доступен
         // const response = await api.get('/api/volunteers')
@@ -81,7 +88,7 @@ export default function ShelterVolunteersPage() {
     }
     
     loadVolunteers()
-  }, [])
+  }, [volunteers.length, setVolunteers])
 
   const handleShowProfile = (volunteer) => {
     setSelectedVolunteer(volunteer)

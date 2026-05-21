@@ -1,6 +1,7 @@
 import { NavLink } from 'react-router-dom'
-import { Home, User, ListTodo, PlusCircle, Sparkles, ClipboardList, Users, Search } from 'lucide-react'
+import { Home, User, ListTodo, PlusCircle, Sparkles, ClipboardList, Users, Search, Bell } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { useApp } from '../App'
 import { Avatar, AvatarFallback } from './ui/Avatar'
 
 const NAV_ITEMS_BY_ROLE = {
@@ -17,6 +18,7 @@ const NAV_ITEMS_BY_ROLE = {
     { to: '/tasks', label: 'Задачи', icon: ListTodo },
     { to: '/create-task', label: 'Создать задачу', icon: PlusCircle },
     { to: '/shelter-volunteers', label: 'Подбор', icon: Search }, // Добавлен 'Подбор' вместо 'Мои отклики'
+    { to: '/responses', label: 'Отклики', icon: Bell },
   ],
   SHELTER_STAFF: [
     { to: '/dashboard', label: 'Задачи приюта', icon: Home, end: true },
@@ -24,6 +26,7 @@ const NAV_ITEMS_BY_ROLE = {
     { to: '/tasks', label: 'Лента задач', icon: ListTodo },
     { to: '/shelter-volunteers', label: 'Подбор волонтёров', icon: Users },
     { to: '/create-task', label: 'Создать задачу', icon: PlusCircle },
+    { to: '/responses', label: 'Отклики', icon: Bell },
     // Убраны: 'Мои отклики' для приюта
   ],
   ADMIN: [
@@ -33,6 +36,7 @@ const NAV_ITEMS_BY_ROLE = {
     { to: '/create-task', label: 'Создать задачу', icon: PlusCircle },
     { to: '/my-applications', label: 'Мои отклики', icon: ClipboardList },
     { to: '/match', label: 'Подбор', icon: Sparkles },
+    { to: '/responses', label: 'Отклики', icon: Bell },
   ],
 }
 
@@ -43,6 +47,7 @@ const DEFAULT_NAV_ITEMS = [
   { to: '/create-task', label: 'Создать задачу', icon: PlusCircle },
   { to: '/my-applications', label: 'Мои отклики', icon: ClipboardList },
   { to: '/match', label: 'Подбор', icon: Sparkles },
+  { to: '/responses', label: 'Отклики', icon: Bell },
 ]
 
 const ROLE_LABELS = {
@@ -54,6 +59,7 @@ const ROLE_LABELS = {
 
 export default function Sidebar() {
   const { user, logout } = useAuth()
+  const { responses } = useApp()
 
   const initials = user?.fullName
     ? user.fullName.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
@@ -62,6 +68,9 @@ export default function Sidebar() {
   const navItems = user?.role && NAV_ITEMS_BY_ROLE[user.role]
     ? NAV_ITEMS_BY_ROLE[user.role]
     : DEFAULT_NAV_ITEMS
+
+  // Количество ожидающих откликов
+  const pendingCount = responses.filter(r => r.status === 'pending').length
 
   return (
     <aside className="w-60 shrink-0 h-screen sticky top-0 flex flex-col bg-white border-r border-slate-100 px-4 py-6">
@@ -87,6 +96,11 @@ export default function Sidebar() {
           >
             <Icon size={18} />
             {label}
+            {label === 'Отклики' && pendingCount > 0 && (
+              <span className="ml-auto bg-red-500 text-white text-xs font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                {pendingCount}
+              </span>
+            )}
           </NavLink>
         ))}
       </nav>

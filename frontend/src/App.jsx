@@ -13,6 +13,7 @@ import CreateTaskPage from './pages/CreateTaskPage'
 import MyApplicationsPage from './pages/MyApplicationsPage'
 import MatchPage from './pages/MatchPage'
 import ShelterVolunteersPage from './pages/ShelterVolunteersPage'
+import ResponsesPage from './pages/ResponsesPage'
 
 // Моковые задачи для инициализации (если API недоступно)
 const INITIAL_TASKS = [
@@ -81,6 +82,70 @@ const DEFAULT_SHELTER_PROFILE = {
   description: 'Официальный приют для бездомных животных. Мы помогаем найти дом каждому питомцу и обеспечиваем качественный уход.',
 }
 
+// Моковые волонтёры для инициализации
+const INITIAL_VOLUNTEERS = [
+  {
+    id: 1,
+    name: 'Анна Петрова',
+    rating: 4.8,
+    skills: ['Выгул собак', 'Уход за кошками', 'Транспортировка'],
+    about: 'Опытный волонтёр с большой любовью к животным. Помогаю приютам уже более 3 лет. Имею опыт работы с собаками и кошками разных пород и возрастов.',
+    contact: {
+      phone: '+7 (999) 123-45-67',
+      email: 'anna.petrova@example.com'
+    }
+  },
+  {
+    id: 2,
+    name: 'Иван Сидоров',
+    rating: 4.5,
+    skills: ['Ветеринарная помощь', 'Передержка'],
+    about: 'Студент ветеринарного факультета. Готов помогать с медицинскими процедурами и консультациями. Имею опыт работы в клинике.',
+    contact: {
+      phone: '+7 (999) 234-56-78',
+      email: 'ivan.sidorov@example.com'
+    }
+  },
+  {
+    id: 3,
+    name: 'Мария Иванова',
+    rating: 4.9,
+    skills: ['Груминг', 'Фото', 'Уход за кошками'],
+    about: 'Профессиональный фотограф и грумер. Делаю красивые фото животных для сайтов приютов, помогаю с уходом за шерстью.',
+    contact: {
+      phone: '+7 (999) 345-67-89',
+      email: 'maria.ivanova@example.com'
+    }
+  },
+  {
+    id: 4,
+    name: 'Петр Алексеев',
+    rating: 4.3,
+    skills: ['Транспортировка', 'Выгул собак', 'Ремонт'],
+    about: 'Водитель с собственным автомобилем. Помогаю с перевозкой животных к ветеринару и на передержку. Также могу помочь с мелким ремонтом в приютах.',
+    contact: {
+      phone: '+7 (999) 456-78-90',
+      email: 'petr.alekseev@example.com'
+    }
+  },
+]
+
+// Моковые отклики для инициализации
+const INITIAL_RESPONSES = [
+  {
+    id: 1,
+    taskId: 1,
+    volunteerId: 1,
+    status: 'pending',
+  },
+  {
+    id: 2,
+    taskId: 2,
+    volunteerId: 2,
+    status: 'pending',
+  },
+]
+
 // Создаём контекст для глобального состояния приложения
 const AppContext = createContext(null)
 
@@ -104,6 +169,12 @@ function AppProvider({ children }) {
   const [shelterProfile, setShelterProfile] = useState(DEFAULT_SHELTER_PROFILE)
   const [shelterProfileLoading, setShelterProfileLoading] = useState(false)
   const [shelterProfileError, setShelterProfileError] = useState(null)
+
+  // Глобальное состояние волонтёров
+  const [volunteers, setVolunteers] = useState(INITIAL_VOLUNTEERS)
+
+  // Глобальное состояние откликов
+  const [responses, setResponses] = useState(INITIAL_RESPONSES)
 
   // Загрузка задач при монтировании
   useEffect(() => {
@@ -203,6 +274,29 @@ function AppProvider({ children }) {
     }
   }
 
+  // Функция для добавления волонтёра
+  const addVolunteer = (volunteer) => {
+    setVolunteers(prev => [...prev, volunteer])
+  }
+
+  // Функция для добавления отклика
+  const addResponse = (response) => {
+    const newResponse = {
+      id: Date.now(),
+      ...response,
+      status: 'pending',
+    }
+    setResponses(prev => [...prev, newResponse])
+    return newResponse
+  }
+
+  // Функция для обновления статуса отклика
+  const updateResponseStatus = (responseId, status) => {
+    setResponses(prev => prev.map(r => 
+      r.id === responseId ? { ...r, status } : r
+    ))
+  }
+
   const value = useMemo(() => ({
     tasks,
     setTasks,
@@ -213,7 +307,14 @@ function AppProvider({ children }) {
     shelterProfileError,
     updateShelterProfile,
     addTask,
-  }), [tasks, tasksLoading, tasksError, shelterProfile, shelterProfileLoading, shelterProfileError])
+    volunteers,
+    setVolunteers,
+    addVolunteer,
+    responses,
+    setResponses,
+    addResponse,
+    updateResponseStatus,
+  }), [tasks, tasksLoading, tasksError, shelterProfile, shelterProfileLoading, shelterProfileError, volunteers, responses])
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }
@@ -260,6 +361,11 @@ function AuthenticatedRoutes() {
       {/* Маршрут "Подбор задач" только для волонтёров и админов */}
       {(isVolunteer || isAdmin) && (
         <Route path="/match" element={<PrivateRoute><MatchPage /></PrivateRoute>} />
+      )}
+
+      {/* Маршрут "Отклики на задачи" только для владельцев и приютов */}
+      {(isPetOwner || isShelter || isAdmin) && (
+        <Route path="/responses" element={<PrivateRoute><ResponsesPage /></PrivateRoute>} />
       )}
       
       {/* Резервный редирект для несуществующих маршрутов */}

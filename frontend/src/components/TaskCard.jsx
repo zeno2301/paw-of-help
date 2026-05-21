@@ -2,6 +2,8 @@ import { Calendar, PawPrint } from 'lucide-react'
 import { Badge } from './ui/Badge'
 import api from '../api/client'
 import { useState, useEffect } from 'react'
+import { useApp } from '../App'
+import { useAuth } from '../context/AuthContext'
 
 const TASK_TYPE_LABELS = {
   MEDICAL: 'Ветеринарная помощь',
@@ -28,6 +30,8 @@ export default function TaskCard({
 }) {
   const [loading, setLoading] = useState(false)
   const [applied, setApplied] = useState(appliedCache.has(task.id))
+  const { addResponse } = useApp()
+  const { user } = useAuth()
 
   const handleApply = async () => {
     if (applied || loading) return
@@ -37,6 +41,14 @@ export default function TaskCard({
       appliedCache.add(task.id)
       setApplied(true)
       onApplied?.()
+      
+      // Добавляем отклик в глобальное состояние
+      // В реальном приложении volunteerId должен быть ID текущего пользователя-волонтёра
+      // Сейчас используем первого волонтёра из моковых данных (id: 1) для демонстрации
+      addResponse({
+        taskId: task.id,
+        volunteerId: 1, // TODO: заменить на реальный ID волонтёра
+      })
     } catch (err) {
       // Если уже откликнулся (400) — помечаем как applied
       if (err.response?.status === 400) {
