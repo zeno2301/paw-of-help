@@ -72,22 +72,41 @@ public class TaskApplicationService {
     @Transactional(readOnly = true)
     public List<TaskApplicationResponse> listForCreator() {
         User creator = CurrentUser.get();
-        // Проверяем, что пользователь может быть создателем задач (владелец, приют, админ)
-        if (!(creator.getRole() == UserRole.PET_OWNER
-                || creator.getRole() == UserRole.SHELTER_STAFF
-                || creator.getRole() == UserRole.ADMIN)) {
+        
+        if (!(creator.getRole() == UserRole.PET_OWNER ||
+              creator.getRole() == UserRole.SHELTER_STAFF ||
+              creator.getRole() == UserRole.ADMIN)) {
             throw new AccessDeniedException("Only task creators can view applications to their tasks");
         }
-        // Администратор видит все отклики
+
         if (creator.getRole() == UserRole.ADMIN) {
             return applicationRepository.findAllByOrderByCreatedAtDesc().stream()
                     .map(this::toResponse)
                     .toList();
         }
-        // Возвращаем отклики, где пользователь является создателем задачи или представителем приюта
-        return applicationRepository.findForUser(creator.getId()).stream()
-                .map(this::toResponse)
-                .toList();
+
+        List<TaskApplication> apps = applicationRepository.findForUser(creator.getId());
+
+        // ========== ОТЛАДКА ==========
+        System.out.println("=== DEBUG listForCreator ===");
+        System.out.println("User ID: " + creator.getId() + " | Name: " + creator.getFullName() + " | Role: " + creator.getRole());
+        System.out.println("Found applications: " + apps.size());
+
+        if (apps.isEmpty()) {
+            System.out.println("WARNING: No applications found for this user!");
+        } else {
+            apps.forEach(app -> {
+                System.out.println(String.format("App ID: %d | Task: %s | Volunteer: %s | Status: %s | CreatedAt: %s",
+                    app.getId(),
+                    app.getTask() != null ? app.getTask().getTitle() : "NULL",
+                    app.getVolunteer() != null ? app.getVolunteer().getFullName() : "NULL",
+                    app.getStatus(),
+                    app.getCreatedAt()));
+            });
+        }
+        // =============================
+
+        return apps.stream().map(this::toResponse).toList();
     }
 
     @Transactional(readOnly = true)

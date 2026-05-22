@@ -23,7 +23,17 @@ public interface TaskApplicationRepository extends JpaRepository<TaskApplication
     @Query("UPDATE TaskApplication a SET a.status = :status WHERE a.id = :id")
     int updateStatus(@Param("id") Long id, @Param("status") ApplicationStatus status);
 
-    @Query("SELECT a FROM TaskApplication a WHERE a.taskCreatorId = :userId OR (a.task.shelter IS NOT NULL AND a.task.shelter.createdBy IS NOT NULL AND a.task.shelter.createdBy.id = :userId) ORDER BY a.createdAt DESC")
+    @Query("""
+        SELECT a 
+        FROM TaskApplication a 
+        LEFT JOIN FETCH a.volunteer v
+        LEFT JOIN FETCH a.task t
+        LEFT JOIN FETCH t.shelter s
+        LEFT JOIN FETCH t.createdBy cb
+        WHERE a.taskCreatorId = :userId 
+           OR (t.shelter IS NOT NULL AND s.createdBy.id = :userId)
+        ORDER BY a.createdAt DESC
+    """)
     List<TaskApplication> findForUser(@Param("userId") Long userId);
 
     List<TaskApplication> findAllByOrderByCreatedAtDesc();
