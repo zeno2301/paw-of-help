@@ -13,6 +13,33 @@ const normalizeStatus = (status) => {
   return String(status).toUpperCase().trim()
 }
 
+// Функция для получения статуса заявки из любого возможного поля
+const getApplicationStatus = (app) => {
+  if (!app) return '';
+  const rawStatus = app.status || app.applicationStatus || app.state || '';
+  return String(rawStatus).toUpperCase().trim();
+};
+
+// Функция для извлечения данных волонтёра из заявки
+const getVolunteerData = (app) => {
+  if (!app) return null;
+  
+  // Пробуем разные возможные структуры данных
+  const volunteer = app.volunteer || app.user || {};
+  const volunteerName = app.volunteerName || volunteer.name || app.userName || '';
+  const volunteerPhone = app.volunteerPhone || volunteer.phone || app.userPhone || '';
+  const volunteerEmail = app.volunteerEmail || volunteer.email || app.userEmail || '';
+  
+  return {
+    name: volunteerName,
+    phone: volunteerPhone,
+    email: volunteerEmail,
+    skills: volunteer.skills || app.skills || [],
+    about: volunteer.about || app.about || '',
+    rating: volunteer.rating || app.rating || 0,
+  };
+};
+
 export default function ResponsesPage() {
   const { user } = useAuth()
   const [applications, setApplications] = useState([])
@@ -53,15 +80,21 @@ export default function ResponsesPage() {
   }
 
   const handleShowProfile = (application) => {
-    const volunteerData = {
-      name: application.volunteerName,
-      phone: application.volunteerPhone || '',
-      email: application.volunteerEmail,
-      skills: [], // API не возвращает навыки
-      about: '', // API не возвращает описание
-      rating: 0, // API не возвращает рейтинг
+    const volunteerData = getVolunteerData(application)
+    if (volunteerData) {
+      setSelectedVolunteer(volunteerData)
+    } else {
+      // Fallback на старый метод, если getVolunteerData вернул null
+      const fallbackData = {
+        name: application.volunteerName,
+        phone: application.volunteerPhone || '',
+        email: application.volunteerEmail,
+        skills: [], // API не возвращает навыки
+        about: '', // API не возвращает описание
+        rating: 0, // API не возвращает рейтинг
+      }
+      setSelectedVolunteer(fallbackData)
     }
-    setSelectedVolunteer(volunteerData)
   }
 
   const handleShowContacts = () => {
@@ -99,20 +132,20 @@ export default function ResponsesPage() {
 
   // Группируем отклики по статусу (полностью регистронезависимая проверка)
   const pendingApplications = applications.filter(app => {
-    if (!app || !app.status) return false
-    const currentStatus = normalizeStatus(app.status)
-    return currentStatus === 'PENDING'
+    if (!app) return false
+    const currentStatus = getApplicationStatus(app)
+    return currentStatus === 'PENDING' || currentStatus === 'PENDING_APPROVAL'
   })
   
   const acceptedApplications = applications.filter(app => {
-    if (!app || !app.status) return false
-    const currentStatus = normalizeStatus(app.status)
+    if (!app) return false
+    const currentStatus = getApplicationStatus(app)
     return currentStatus === 'ACCEPTED'
   })
   
   const rejectedApplications = applications.filter(app => {
-    if (!app || !app.status) return false
-    const currentStatus = normalizeStatus(app.status)
+    if (!app) return false
+    const currentStatus = getApplicationStatus(app)
     return currentStatus === 'REJECTED'
   })
 
@@ -242,7 +275,7 @@ export default function ResponsesPage() {
 
       {/* Модальное окно профиля волонтёра */}
       <Dialog open={!!selectedVolunteer} onOpenChange={(open) => !open && setSelectedVolunteer(null)}>
-        <DialogContent title="Профиль пользователя">
+        <DialogContent title="Профил�� пользователя">
           {selectedVolunteer && (
             <VolunteerProfileDetails
               volunteer={selectedVolunteer}
@@ -291,7 +324,13 @@ function ApplicationCard({ application, onShowProfile, onAccept, onDecline, show
     : 'Дата не указана'
 
   // Нормализуем статус для единообразия
-  const status = normalizeStatus(application.status)
+  const status = getApplicationStatus(application)
+
+  // Получаем данные волонтёра для отображения
+  const volunteerData = getVolunteerData(application)
+  const displayName = volunteerData?.name || application.volunteerName || ''
+  const displayEmail = volunteerData?.email || application.volunteerEmail || ''
+  const displayPhone = volunteerData?.phone || application.volunteerPhone || ''
 
   return (
     <div className="flex flex-col bg-white border border-slate-100 rounded-xl shadow-sm p-5 gap-4">
@@ -303,10 +342,10 @@ function ApplicationCard({ application, onShowProfile, onAccept, onDecline, show
           </AvatarFallback>
         </Avatar>
         <div className="flex-1">
-          <h4 className="font-medium text-slate-900 text-sm">{application.volunteerName}</h4>
-          <p className="text-slate-500 text-xs">Email: {application.volunteerEmail}</p>
-          {application.volunteerPhone && (
-            <p className="text-slate-500 text-xs">Телефон: {application.volunteerPhone}</p>
+          <h4 className="font-medium text-slate-900 text-sm">{displayName}</h4>
+          <p className="text-slate-500 text-xs">Email: {displayEmail}</p>
+          {displayPhone && (
+            <p className="text-slate-500 text-xs">Телефон: {displayPhone}</p>
           )}
           {application.taskTitle && (
             <p className="text-slate-500 text-xs mt-1">Задача: {application.taskTitle}</p>
@@ -330,7 +369,7 @@ function ApplicationCard({ application, onShowProfile, onAccept, onDecline, show
       </div>
 
       {/* Действия (только для ожидающих откликов) */}
-      {showActions && status === 'PENDING' && (
+      {showActions && (status === 'PENDING' || status === 'PENDING_APPROVAL') && (
         <div className="flex gap-3 pt-3 border-t border-slate-100">
           <button
             onClick={onAccept}
