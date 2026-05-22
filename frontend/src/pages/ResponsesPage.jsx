@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback } from '../components/ui/Avatar'
 import { User, Phone, Mail, Bell, CheckCircle, XCircle, Calendar, PawPrint } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { getCreatedTaskApplications, updateApplicationStatus } from '../api/task'
+import { getUserProfile } from '../api/user'
 
 // Вспомогательная функция для нормализации статуса (регистронезависимая)
 const normalizeStatus = (status) => {
@@ -20,23 +21,46 @@ const getApplicationStatus = (app) => {
   return String(rawStatus).toUpperCase().trim();
 };
 
-// Функция для извлечения данных волонтёра из заявки
+// Функция для извлечения данных волонтёра из заявки (улучшенная версия)
 const getVolunteerData = (app) => {
   if (!app) return null;
-  
-  // Пробуем разные возможные структуры данных
-  const volunteer = app.volunteer || app.user || {};
-  const volunteerName = app.volunteerName || volunteer.name || app.userName || '';
-  const volunteerPhone = app.volunteerPhone || volunteer.phone || app.userPhone || '';
-  const volunteerEmail = app.volunteerEmail || volunteer.email || app.userEmail || '';
-  
+
+  // Попытка 1: данные на верхнем уровне (если бэкенд их положил)
+  const name = 
+    app.volunteerName || 
+    app.volunteer?.fullName || 
+    app.volunteer?.name || 
+    app.user?.fullName ||
+    app.user?.name ||
+    app.userName ||
+    'Волонтёр';
+
+  const phone = 
+    app.volunteerPhone || 
+    app.volunteer?.phone || 
+    app.user?.phone ||
+    app.userPhone ||
+    '';
+
+  const email = 
+    app.volunteerEmail || 
+    app.volunteer?.email || 
+    app.user?.email ||
+    app.userEmail ||
+    '';
+
+  // Если есть volunteerId, но нет данных, можно было бы сделать запрос к API,
+  // но пока просто возвращаем то, что есть
+  const volunteerId = app.volunteerId || app.volunteer?.id || app.user?.id;
+
   return {
-    name: volunteerName,
-    phone: volunteerPhone,
-    email: volunteerEmail,
-    skills: volunteer.skills || app.skills || [],
-    about: volunteer.about || app.about || '',
-    rating: volunteer.rating || app.rating || 0,
+    id: volunteerId,
+    name,
+    phone,
+    email,
+    skills: app.volunteer?.skills || app.user?.skills || app.skills || [],
+    about: app.volunteer?.about || app.user?.about || app.about || '',
+    rating: app.volunteer?.rating || app.user?.rating || app.rating || 0,
   };
 };
 
@@ -46,6 +70,7 @@ export default function ResponsesPage() {
   const [loading, setLoading] = useState(true)
   const [selectedVolunteer, setSelectedVolunteer] = useState(null)
   const [showContactInfo, setShowContactInfo] = useState(false)
+  const [loadingProfile, setLoadingProfile] = useState(false)
 
   useEffect(() => {
     loadApplications()
@@ -65,7 +90,9 @@ export default function ResponsesPage() {
           console.log('First application:', data[0])
           console.log('Status of first:', data[0].status)
           console.log('Normalized status:', normalizeStatus(data[0].status))
-          console.log('Volunteer name:', data[0].volunteerName)
+          console.log('Volunteer data in first app:', getVolunteerData(data[0]))
+          console.log('Volunteer ID:', data[0].volunteerId)
+          console.log('Volunteer object:', data[0].volunteer)
         }
       } else {
         console.error('Expected array but got:', data)
@@ -79,21 +106,52 @@ export default function ResponsesPage() {
     }
   }
 
-  const handleShowProfile = (application) => {
+  const handleShowProfile = async (application) => {
     const volunteerData = getVolunteerData(application)
-    if (volunteerData) {
-      setSelectedVolunteer(volunteerData)
-    } else {
-      // Fallback на старый метод, если getVolunteerData вернул null
-      const fallbackData = {
-        name: application.volunteerName,
-        phone: application.volunteerPhone || '',
-        email: application.volunteerEmail,
-        skills: [], // API не возвращает навыки
-        about: '', // API не возвращает описание
-        rating: 0, // API не возвращает рейтинг
+    const volunteerId = volunteerData?.id
+    
+    // Если есть ID волонтёра, пробуем загрузить полный профиль
+    if (volunteerId) {
+      setLoadingProfile(true)
+      try {
+        const profile = await getUserProfile(volunteerId)
+        console.log('Loaded volunteer profile:', profile)
+        
+        // Преобразуем ответ API в формат, ожидаемый компонентом
+        const fullVolunteerData = {
+          id: profile.id,
+          name: profile.fullName || volunteerData.name,
+          phone: profile.phone || volunteerData.phone,
+          email: profile.email || volunteerData.email,
+          skills: profile.skills?.map(s => s.name) || volunteerData.skills,
+          about: '', // API не возвращает поле about
+          rating: profile.rating || volunteerData.rating,
+        }
+        setSelectedVolunteer(fullVolunteerData)
+      } catch (err) {
+        console.error('Failed to load volunteer profile:', err)
+        // Если не удалось загрузить профиль, используем данные из заявки
+        setSelectedVolunteer(volunteerData || {
+          name: 'Волонтёр',
+          phone: '',
+          email: '',
+          skills: [],
+          about: '',
+          rating: 0,
+        })
+      } finally {
+        setLoadingProfile(false)
       }
-      setSelectedVolunteer(fallbackData)
+    } else {
+      // Если нет ID, используем данные из заявки
+      setSelectedVolunteer(volunteerData || {
+        name: 'Волонтёр',
+        phone: '',
+        email: '',
+        skills: [],
+        about: '',
+        rating: 0,
+      })
     }
   }
 
@@ -275,13 +333,17 @@ export default function ResponsesPage() {
 
       {/* Модальное окно профиля волонтёра */}
       <Dialog open={!!selectedVolunteer} onOpenChange={(open) => !open && setSelectedVolunteer(null)}>
-        <DialogContent title="Профил�� пользователя">
-          {selectedVolunteer && (
+        <DialogContent title="Профиль пользователя">
+          {loadingProfile ? (
+            <div className="flex justify-center items-center py-8">
+              <p className="text-slate-500">Загружаем профиль...</p>
+            </div>
+          ) : selectedVolunteer ? (
             <VolunteerProfileDetails
               volunteer={selectedVolunteer}
               onShowContacts={handleShowContacts}
             />
-          )}
+          ) : null}
         </DialogContent>
       </Dialog>
 
@@ -301,7 +363,7 @@ export default function ResponsesPage() {
                 <Mail size={18} className="text-slate-500" />
                 <div>
                   <p className="text-sm text-slate-400">Email</p>
-                  <p className="text-base font-medium text-slate-900">{selectedVolunteer.email}</p>
+                  <p className="text-base font-medium text-slate-900">{selectedVolunteer.email || 'Не указан'}</p>
                 </div>
               </div>
               <button
@@ -328,9 +390,9 @@ function ApplicationCard({ application, onShowProfile, onAccept, onDecline, show
 
   // Получаем данные волонтёра для отображения
   const volunteerData = getVolunteerData(application)
-  const displayName = volunteerData?.name || application.volunteerName || ''
-  const displayEmail = volunteerData?.email || application.volunteerEmail || ''
-  const displayPhone = volunteerData?.phone || application.volunteerPhone || ''
+  const displayName = volunteerData?.name || 'Волонтёр'
+  const displayEmail = volunteerData?.email || 'Не указан'
+  const displayPhone = volunteerData?.phone || ''
 
   return (
     <div className="flex flex-col bg-white border border-slate-100 rounded-xl shadow-sm p-5 gap-4">
