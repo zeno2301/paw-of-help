@@ -70,7 +70,10 @@ export default function Sidebar() {
     : DEFAULT_NAV_ITEMS
 
   // Количество ожидающих откликов (регистронезависимая проверка)
-  const pendingCount = responses.filter(r => r.status.toUpperCase() === 'PENDING').length
+  const pendingCount = responses.filter(r => {
+    const s = String(r.status).toUpperCase().trim();
+    return s === 'PENDING' || s === 'PENDING_APPROVAL';
+  }).length
 
   return (
     <aside className="w-60 shrink-0 h-screen sticky top-0 flex flex-col bg-white border-r border-slate-100 px-4 py-6">

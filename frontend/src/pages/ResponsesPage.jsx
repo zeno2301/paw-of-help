@@ -49,6 +49,10 @@ const getVolunteerData = (app) => {
     app.userEmail ||
     '';
 
+  // Сохраняем оригинальные поля volunteerPhone и volunteerEmail для прямого доступа
+  const volunteerPhone = phone;
+  const volunteerEmail = email;
+
   // Если есть volunteerId, но нет данных, можно было бы сделать запрос к API,
   // но пока просто возвращаем то, что есть
   const volunteerId = app.volunteerId || app.volunteer?.id || app.user?.id;
@@ -58,6 +62,8 @@ const getVolunteerData = (app) => {
     name,
     phone,
     email,
+    volunteerPhone,
+    volunteerEmail,
     skills: app.volunteer?.skills || app.user?.skills || app.skills || [],
     about: app.volunteer?.about || app.user?.about || app.about || '',
     rating: app.volunteer?.rating || app.user?.rating || app.rating || 0,
@@ -123,6 +129,8 @@ export default function ResponsesPage() {
           name: profile.fullName || volunteerData.name,
           phone: profile.phone || volunteerData.phone,
           email: profile.email || volunteerData.email,
+          volunteerPhone: profile.phone || volunteerData.volunteerPhone || volunteerData.phone,
+          volunteerEmail: profile.email || volunteerData.volunteerEmail || volunteerData.email,
           skills: profile.skills?.map(s => s.name) || volunteerData.skills,
           about: '', // API не возвращает поле about
           rating: profile.rating || volunteerData.rating,
@@ -135,6 +143,8 @@ export default function ResponsesPage() {
           name: 'Волонтёр',
           phone: '',
           email: '',
+          volunteerPhone: '',
+          volunteerEmail: '',
           skills: [],
           about: '',
           rating: 0,
@@ -148,6 +158,8 @@ export default function ResponsesPage() {
         name: 'Волонтёр',
         phone: '',
         email: '',
+        volunteerPhone: '',
+        volunteerEmail: '',
         skills: [],
         about: '',
         rating: 0,
@@ -278,7 +290,7 @@ export default function ResponsesPage() {
               <p className="text-slate-500 text-base font-medium text-center max-w-xs">
                 Пока нет откликов, ожидающих решения.
                 <br />
-                Как только волонтёр откликнется на вашу задачу, он появится здесь.
+                Как толь��о волонтёр откликнется на вашу задачу, он появится здесь.
               </p>
             </div>
           ) : (
@@ -356,14 +368,18 @@ export default function ResponsesPage() {
                 <Phone size={18} className="text-slate-500" />
                 <div>
                   <p className="text-sm text-slate-400">Телефон</p>
-                  <p className="text-base font-medium text-slate-900">{selectedVolunteer.phone || 'Не указан'}</p>
+                  <p className="text-base font-medium text-slate-900">
+                    {selectedVolunteer.volunteerPhone || selectedVolunteer.phone || 'Не указан'}
+                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
                 <Mail size={18} className="text-slate-500" />
                 <div>
                   <p className="text-sm text-slate-400">Email</p>
-                  <p className="text-base font-medium text-slate-900">{selectedVolunteer.email || 'Не указан'}</p>
+                  <p className="text-base font-medium text-slate-900">
+                    {selectedVolunteer.volunteerEmail || selectedVolunteer.email || 'Не указан'}
+                  </p>
                 </div>
               </div>
               <button

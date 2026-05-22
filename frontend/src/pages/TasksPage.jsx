@@ -14,13 +14,19 @@ const FILTER_OPTIONS = [
 ]
 
 export default function TasksPage() {
-  const { tasks, tasksLoading, tasksError } = useApp()
+  const { tasks, tasksLoading, tasksError, responses } = useApp()
   const [activeFilter, setActiveFilter] = useState('')
   const [selectedTask, setSelectedTask] = useState(null)
 
+  // Исключаем из общей ленты задачи, у которых есть отклик со статусом ACCEPTED
+  const availableTasks = tasks.filter(task => {
+    const hasAcceptedResponse = responses.some(r => r.taskId === task.id && String(r.status).toUpperCase() === 'ACCEPTED');
+    return !hasAcceptedResponse;
+  });
+
   const filtered = activeFilter
-    ? tasks.filter((t) => t.taskType === activeFilter)
-    : tasks
+    ? availableTasks.filter((t) => t.taskType === activeFilter)
+    : availableTasks
 
   return (
     <div className="flex min-h-screen bg-slate-50" style={{ fontFamily: 'Inter, sans-serif' }}>
@@ -69,7 +75,7 @@ export default function TasksPage() {
         )}
 
         {/* Сетка */}
-        {!tasksLoading && !tasksError && tasks.length === 0 ? (
+        {!tasksLoading && !tasksError && availableTasks.length === 0 ? (
           <p className="text-slate-400 text-sm">Задач пока нет</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
