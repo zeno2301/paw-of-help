@@ -1,8 +1,9 @@
 import { createContext, useContext, useState, useMemo, useEffect } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
-import { getTasks, createTask as apiCreateTask } from './api/task'
+import { getTasks, createTask as apiCreateTask, getCreatedTaskApplications } from './api/task'
 import { getMyShelters, updateShelter as apiUpdateShelter } from './api/shelter'
+import { getUserProfile } from './api/user'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
@@ -88,7 +89,7 @@ function AppProvider({ children }) {
     loadTasks()
   }, [])
 
-  // Обновляем currentUser при изменении user
+  // Обновляем currentUser при изменении user и очищаем отклики при логауте
   useEffect(() => {
     if (user) {
       setCurrentUser(prev => ({
@@ -101,7 +102,39 @@ function AppProvider({ children }) {
       }))
     } else {
       setCurrentUser(null)
+      setResponses([]) // Очищаем отклики при логауте
     }
+  }, [user])
+
+  // Загрузка полного профиля пользователя (включая телефон) при изменении user
+  useEffect(() => {
+    const loadUserProfile = async () => {
+      if (!user?.id) return
+      
+      try {
+        const profile = await getUserProfile(user.id)
+        console.log('Loaded user profile:', profile)
+        
+        // Обновляем currentUser с данными из профиля (телефон, навыки и т.д.)
+        setCurrentUser(prev => ({
+          ...(prev || {}),
+          id: user.id,
+          email: user.email,
+          fullName: user.fullName,
+          name: user.fullName,
+          role: user.role,
+          phone: profile.phone || prev?.phone || '',
+          skills: profile.skills?.map(s => s.name) || prev?.skills || [],
+          about: profile.about || prev?.about || '',
+          rating: profile.rating || prev?.rating || 0,
+        }))
+      } catch (err) {
+        console.error('Failed to load user profile:', err)
+        // Если не удалось загрузить профиль, оставляем текущие данные
+      }
+    }
+    
+    loadUserProfile()
   }, [user])
 
   // Загрузка профиля приюта, если пользователь является сотрудником приюта
@@ -131,6 +164,27 @@ function AppProvider({ children }) {
       }
     }
     loadShelterProfile()
+  }, [user])
+
+  // Загрузка откликов для владельцев, приютов и админов
+  useEffect(() => {
+    const loadResponses = async () => {
+      // Загружаем отклики только для тех, кто может их просматривать (владельцы, приюты, админы)
+      if (user?.role === 'PET_OWNER' || user?.role === 'SHELTER_STAFF' || user?.role === 'ADMIN') {
+        try {
+          const data = await getCreatedTaskApplications()
+          // Важно: полностью заменяем массив, а не добавляем
+          setResponses(Array.isArray(data) ? data : [])
+        } catch (err) {
+          console.error('Failed to load responses:', err)
+          setResponses([])
+        }
+      } else if (user?.role === 'VOLUNTEER') {
+        // Для волонтёров очищаем отклики (у них свои отклики хранятся отдельно)
+        setResponses([])
+      }
+    }
+    loadResponses()
   }, [user])
 
   // Функция для добавления новой задачи в глобальный массив

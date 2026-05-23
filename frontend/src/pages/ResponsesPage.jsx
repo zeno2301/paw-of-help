@@ -5,6 +5,7 @@ import { Dialog, DialogContent } from '../components/ui/Dialog'
 import { Avatar, AvatarFallback } from '../components/ui/Avatar'
 import { User, Phone, Mail, Bell, CheckCircle, XCircle, Calendar, PawPrint } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import { useApp } from '../App'
 import { getCreatedTaskApplications, updateApplicationStatus } from '../api/task'
 import { getUserProfile } from '../api/user'
 
@@ -72,6 +73,7 @@ const getVolunteerData = (app) => {
 
 export default function ResponsesPage() {
   const { user } = useAuth()
+  const { updateResponseStatus } = useApp()
   const [applications, setApplications] = useState([])
   const [loading, setLoading] = useState(true)
   const [selectedVolunteer, setSelectedVolunteer] = useState(null)
@@ -182,6 +184,8 @@ export default function ResponsesPage() {
       setApplications(prev => prev.map(app => 
         app.id === applicationId ? { ...app, status: 'ACCEPTED' } : app
       ))
+      // Обновляем глобальное состояние
+      updateResponseStatus(applicationId, 'ACCEPTED')
     } catch (err) {
       console.error('Failed to accept application:', err)
       alert(err.response?.data?.error || 'Не удалось принять отклик')
@@ -194,6 +198,8 @@ export default function ResponsesPage() {
       setApplications(prev => prev.map(app => 
         app.id === applicationId ? { ...app, status: 'REJECTED' } : app
       ))
+      // Обновляем глобальное состояние
+      updateResponseStatus(applicationId, 'REJECTED')
     } catch (err) {
       console.error('Failed to decline application:', err)
       alert(err.response?.data?.error || 'Не удалось отклонить отклик')
@@ -290,7 +296,7 @@ export default function ResponsesPage() {
               <p className="text-slate-500 text-base font-medium text-center max-w-xs">
                 Пока нет откликов, ожидающих решения.
                 <br />
-                Как толь��о волонтёр откликнется на вашу задачу, он появится здесь.
+                Как только волонтёр откликнется на вашу задачу, он появится здесь.
               </p>
             </div>
           ) : (

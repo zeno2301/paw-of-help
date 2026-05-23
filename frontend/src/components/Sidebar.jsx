@@ -69,11 +69,28 @@ export default function Sidebar() {
     ? NAV_ITEMS_BY_ROLE[user.role]
     : DEFAULT_NAV_ITEMS
 
-  // Количество ожидающих откликов (регистронезависимая проверка)
+  // Количество ожидающих откликов (улучшенная регистронезависимая проверка)
   const pendingCount = responses.filter(r => {
-    const s = String(r.status).toUpperCase().trim();
-    return s === 'PENDING' || s === 'PENDING_APPROVAL';
+    if (!r) return false
+    
+    // Получаем статус из любого возможного поля
+    const rawStatus = r.status || r.applicationStatus || r.state || ''
+    const status = String(rawStatus).toUpperCase().trim()
+    
+    // Считаем ожидающими: PENDING, PENDING_APPROVAL, а также пустой статус
+    return status === 'PENDING' || 
+           status === 'PENDING_APPROVAL' || 
+           status === ''
   }).length
+
+  // Отладка (можно закомментировать после проверки)
+  console.log('Sidebar responses count:', responses.length)
+  console.log('Sidebar pending count:', pendingCount)
+  console.log('Sidebar user role:', user?.role)
+  if (responses.length > 0) {
+    console.log('First response:', responses[0])
+    console.log('Status of first:', responses[0].status, 'applicationStatus:', responses[0].applicationStatus)
+  }
 
   return (
     <aside className="w-60 shrink-0 h-screen sticky top-0 flex flex-col bg-white border-r border-slate-100 px-4 py-6">

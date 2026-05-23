@@ -20,7 +20,11 @@ export default function TasksPage() {
 
   // Исключаем из общей ленты задачи, у которых есть отклик со статусом ACCEPTED
   const availableTasks = tasks.filter(task => {
-    const hasAcceptedResponse = responses.some(r => r.taskId === task.id && String(r.status).toUpperCase() === 'ACCEPTED');
+    const hasAcceptedResponse = responses.some(r => {
+      if (!r || r.taskId !== task.id) return false
+      const status = String(r.status || r.applicationStatus || '').toUpperCase().trim()
+      return status === 'ACCEPTED'
+    });
     return !hasAcceptedResponse;
   });
 
@@ -127,7 +131,7 @@ function TaskDetails({ task }) {
           <div>
             <p className="text-xs text-slate-400">Контакт</p>
             <p className="text-sm font-medium text-slate-900">
-              ID пользователя: {task.createdById}
+              ID п��льзователя: {task.createdById}
             </p>
           </div>
         </div>

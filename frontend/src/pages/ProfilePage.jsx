@@ -47,8 +47,13 @@ export default function ProfilePage() {
       Promise.all([api.get('/me'), api.get('/skills')])
         .then(([meRes, skillsRes]) => {
           const p = meRes.data
+          console.log('Loaded user profile:', p)
           setProfile(p)
-          reset({ fullName: p.fullName, email: p.email })
+          reset({ 
+            fullName: p.fullName, 
+            email: p.email,
+            phone: p.phone || ''
+          })
           setAllSkills(skillsRes.data)
           setSelectedSkills(p.skills?.map((s) => s.id) ?? [])
           setAnimalPrefs({
@@ -86,10 +91,12 @@ export default function ProfilePage() {
         // Сохраняем общий профиль через API
         const payload = {
           fullName: data.fullName,
+          phone: data.phone || null,
           preferences: isVolunteer ? animalPrefs : undefined,
           skillIds: isVolunteer ? selectedSkills : undefined,
         }
         const res = await api.patch('/me', payload)
+        console.log('Updated user profile:', res.data)
         // Обновляем selectedSkills из ответа бекенда
         if (res.data.skills) {
           setSelectedSkills(res.data.skills.map((s) => s.id))
@@ -100,6 +107,8 @@ export default function ProfilePage() {
             worksWithDogs: res.data.preferences.worksWithDogs ?? false,
           })
         }
+        // Обновляем профиль в состоянии
+        setProfile(prev => ({ ...prev, ...res.data }))
         updateUser({ fullName: data.fullName })
       }
       setSaved(true)
@@ -161,6 +170,21 @@ export default function ProfilePage() {
                     className="h-11 border-2 border-slate-300 rounded-lg px-4 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-slate-400 focus:border-slate-400 w-full transition"
                     {...register('fullName', { required: true })}
                   />
+                </Field>
+              )}
+
+              {/* Телефон (для всех, кроме приюта) */}
+              {!isShelter && (
+                <Field label="Телефон">
+                  <input
+                    type="tel"
+                    className="h-11 border-2 border-slate-300 rounded-lg px-4 text-sm text-slate-800 placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-slate-400 focus:border-slate-400 w-full transition"
+                    placeholder="+7 (XXX) XXX-XX-XX"
+                    {...register('phone')}
+                  />
+                  <p className="text-xs text-slate-400 mt-1">
+                    Укажите телефон для связи при отклике на задачи
+                  </p>
                 </Field>
               )}
 
