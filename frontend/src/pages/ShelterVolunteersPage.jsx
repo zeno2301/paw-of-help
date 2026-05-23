@@ -81,14 +81,18 @@ export default function ShelterVolunteersPage() {
                 <Phone size={18} className="text-slate-500" />
                 <div>
                   <p className="text-sm text-slate-400">Телефон</p>
-                  <p className="text-base font-medium text-slate-900">{selectedVolunteer.contact?.phone || 'Не указан'}</p>
+                  <p className="text-base font-medium text-slate-900">
+                    {selectedVolunteer?.volunteerPhone || selectedVolunteer?.phone || selectedVolunteer?.contact?.phone || 'Не указан'}
+                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
                 <Mail size={18} className="text-slate-500" />
                 <div>
                   <p className="text-sm text-slate-400">Email</p>
-                  <p className="text-base font-medium text-slate-900">{selectedVolunteer.contact?.email || 'Не указан'}</p>
+                  <p className="text-base font-medium text-slate-900">
+                    {selectedVolunteer?.volunteerEmail || selectedVolunteer?.email || selectedVolunteer?.contact?.email || 'Не указан'}
+                  </p>
                 </div>
               </div>
               <button
