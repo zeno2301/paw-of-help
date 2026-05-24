@@ -8,7 +8,7 @@ import { useApp } from '../App'
 export default function DashboardPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
-  const { tasks, responses } = useApp()
+  const { tasks, responses, shelterProfile } = useApp()
   const [loading] = useState(false) // Теперь задачи загружаются из глобального состояния
 
   const isShelter = user?.role === 'SHELTER_STAFF'
@@ -17,9 +17,18 @@ export default function DashboardPage() {
   const isCreator = isShelter || isPetOwner // Владельцы и приюты - создатели задач
 
   // Для создателей задач показываем только свои задачи
-  const creatorTasks = isCreator
-    ? tasks.filter(task => task.createdById === user?.id)
-    : tasks
+  let creatorTasks = []
+  if (isCreator) {
+    if (isShelter && shelterProfile?.id) {
+      // Для приюта показываем все задачи приюта, а не только созданные текущим пользователем
+      creatorTasks = tasks.filter(task => task.shelterId === shelterProfile.id)
+    } else {
+      // Для владельцев показываем задачи, созданные текущим пользователем
+      creatorTasks = tasks.filter(task => task.createdById === user?.id)
+    }
+  } else {
+    creatorTasks = tasks
+  }
 
   // Исключаем задачи, у которых есть отклик со статусом ACCEPTED
   const displayedTasks = creatorTasks.filter(task => {
