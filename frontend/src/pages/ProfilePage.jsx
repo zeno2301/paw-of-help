@@ -173,8 +173,8 @@ export default function ProfilePage() {
                 </Field>
               )}
 
-              {/* Телефон (для всех, кроме приюта) */}
-              {!isShelter && (
+              {/* Телефон (только для волонтёров) */}
+              {isVolunteer && (
                 <Field label="Телефон">
                   <input
                     type="tel"
