@@ -3,10 +3,10 @@ import Sidebar from '../components/Sidebar'
 import { Badge } from '../components/ui/Badge'
 import { Dialog, DialogContent } from '../components/ui/Dialog'
 import { Avatar, AvatarFallback } from '../components/ui/Avatar'
-import { User, Phone, Mail, Bell, CheckCircle, XCircle, Calendar, PawPrint } from 'lucide-react'
+import { User, Phone, Mail, Bell, CheckCircle, XCircle, Calendar, PawPrint, Trash2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useApp } from '../App'
-import { getCreatedTaskApplications, updateApplicationStatus } from '../api/task'
+import { getCreatedTaskApplications, updateApplicationStatus, deleteApplication } from '../api/task'
 import { getUserProfile } from '../api/user'
 
 // Вспомогательная функция для нормализации статуса (регистронезависимая)
@@ -206,6 +206,22 @@ export default function ResponsesPage() {
     }
   }
 
+  const handleDelete = async (applicationId) => {
+    if (!window.confirm('Вы уверены, что хотите удалить этот отклик? Это действие нельзя отменить.')) {
+      return
+    }
+    
+    try {
+      await deleteApplication(applicationId)
+      // Удаляем из локального состояния
+      setApplications(prev => prev.filter(app => app.id !== applicationId))
+      // Можно также обновить глобальное состояние, если нужно
+    } catch (err) {
+      console.error('Failed to delete application:', err)
+      alert(err.response?.data?.error || 'Не удалось удалить отклик')
+    }
+  }
+
   // Группируем отклики по статусу (полностью регистронезависимая проверка)
   const pendingApplications = applications.filter(app => {
     if (!app) return false
@@ -241,7 +257,7 @@ export default function ResponsesPage() {
           <div>
             <h1 className="text-3xl font-bold tracking-tight text-slate-900">Отклики на задачи</h1>
             <p className="text-slate-500 text-base">
-              Здесь отображаются отклики волонтёров на ваши задачи. Вы можете принять или отклонить отклик.
+              Здесь отображаются отклики волонтёров на ваши задачи. Вы можете принять, отклонить или удалить отклик.
             </p>
           </div>
         </div>
@@ -308,6 +324,8 @@ export default function ResponsesPage() {
                   onShowProfile={() => handleShowProfile(application)}
                   onAccept={() => handleAccept(application.id)}
                   onDecline={() => handleDecline(application.id)}
+                  onDelete={() => handleDelete(application.id)}
+                  showActions={true}
                 />
               ))}
             </div>
@@ -324,6 +342,7 @@ export default function ResponsesPage() {
                   key={application.id}
                   application={application}
                   onShowProfile={() => handleShowProfile(application)}
+                  onDelete={() => handleDelete(application.id)}
                   showActions={false}
                 />
               ))}
@@ -341,6 +360,7 @@ export default function ResponsesPage() {
                   key={application.id}
                   application={application}
                   onShowProfile={() => handleShowProfile(application)}
+                  onDelete={() => handleDelete(application.id)}
                   showActions={false}
                 />
               ))}
@@ -402,7 +422,7 @@ export default function ResponsesPage() {
   )
 }
 
-function ApplicationCard({ application, onShowProfile, onAccept, onDecline, showActions = true }) {
+function ApplicationCard({ application, onShowProfile, onAccept, onDecline, onDelete, showActions = true }) {
   const formattedDate = application.createdAt
     ? new Date(application.createdAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })
     : 'Дата не указана'
@@ -417,7 +437,16 @@ function ApplicationCard({ application, onShowProfile, onAccept, onDecline, show
   const displayPhone = volunteerData?.phone || ''
 
   return (
-    <div className="flex flex-col bg-white border border-slate-100 rounded-xl shadow-sm p-5 gap-4">
+    <div className="flex flex-col bg-white border border-slate-100 rounded-xl shadow-sm p-5 gap-4 relative">
+      {/* Кнопка удаления в правом верхнем углу */}
+      <button
+        onClick={onDelete}
+        className="absolute top-3 right-3 p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+        title="Удалить отклик"
+      >
+        <Trash2 size={16} />
+      </button>
+
       {/* Информация о волонтёре */}
       <div className="flex items-center gap-3">
         <Avatar className="h-10 w-10 bg-gradient-to-br from-violet-500 to-blue-600">

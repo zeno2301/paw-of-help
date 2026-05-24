@@ -33,3 +33,6 @@ export const getCreatedTaskApplications = () => api.get('/responses/to-me').then
 // PATCH /api/responses/{id}/status
 export const updateApplicationStatus = (id, status) => 
   api.patch(`/responses/${id}/status`, null, { params: { status } }).then((r) => r.data)
+
+// DELETE /api/responses/{id}
+export const deleteApplication = (id) => api.delete(`/responses/${id}`)
