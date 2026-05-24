@@ -37,7 +37,7 @@ const ANIMAL_TYPES = [
 export default function CreateTaskPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
-  const { addTask } = useApp()
+  const { addTask, shelterProfile } = useApp()
   const [descriptionError, setDescriptionError] = useState(false)
 
   const {
@@ -56,6 +56,7 @@ export default function CreateTaskPage() {
   })
 
   const isVolunteer = user?.role === 'VOLUNTEER'
+  const isShelter = user?.role === 'SHELTER_STAFF'
 
   const onSubmit = async (data) => {
     // Валидация описания
@@ -76,11 +77,15 @@ export default function CreateTaskPage() {
         taskType: data.taskType,
         priority: data.priority || 'NORMAL',
         // animalId: null, // пока не реализовано создание животных
-        // shelterId: null, // пока не реализовано
         // requiredSkillIds: [], // пока не реализовано
         address: data.address || undefined,
         // Дополнительные поля для фронтенда (не отправляются на сервер)
         animalType: data.animalType || undefined,
+      }
+
+      // Добавляем shelterId для приютов
+      if (isShelter && shelterProfile?.id) {
+        taskData.shelterId = shelterProfile.id
       }
 
       // Обработка даты: преобразуем в формат YYYY-MM-DDTHH:mm:ss

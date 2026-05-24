@@ -30,15 +30,9 @@ export default function DashboardPage() {
     creatorTasks = tasks
   }
 
-  // Исключаем задачи, у которых есть отклик со статусом ACCEPTED
-  const displayedTasks = creatorTasks.filter(task => {
-    const hasAcceptedResponse = responses.some(r => {
-      if (!r || r.taskId !== task.id) return false
-      const status = String(r.status || r.applicationStatus || '').toUpperCase().trim()
-      return status === 'ACCEPTED'
-    })
-    return !hasAcceptedResponse
-  })
+  // Для создателей задач (владельцев и приютов) показываем ВСЕ задачи, даже с ACCEPTED
+  // Для волонтёров фильтрация по ACCEPTED происходит в TasksPage.jsx
+  const displayedTasks = creatorTasks
 
   return (
     <div className="flex min-h-screen bg-slate-50" style={{ fontFamily: 'Inter, sans-serif' }}>
