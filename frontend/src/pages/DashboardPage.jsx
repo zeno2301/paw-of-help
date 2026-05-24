@@ -4,11 +4,12 @@ import TaskCard from '../components/TaskCard'
 import { useAuth } from '../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../App'
+import { deleteTask } from '../api/task'
 
 export default function DashboardPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
-  const { tasks, responses, shelterProfile } = useApp()
+  const { tasks, responses, shelterProfile, setTasks } = useApp()
   const [loading] = useState(false) // Теперь задачи загружаются из глобального состояния
 
   const isShelter = user?.role === 'SHELTER_STAFF'
@@ -33,6 +34,27 @@ export default function DashboardPage() {
   // Для создателей задач (владельцев и приютов) показываем ВСЕ задачи, даже с ACCEPTED
   // Для волонтёров фильтрация по ACCEPTED происходит в TasksPage.jsx
   const displayedTasks = creatorTasks
+
+  const handleDeleteTask = async (taskId) => {
+    if (!window.confirm("Вы уверены, что хотите удалить эту задачу?")) return
+    
+    try {
+      // Проверяем, является ли задача локальной (созданной при ошибке API)
+      const taskToDelete = tasks.find(task => task.id === taskId)
+      if (taskToDelete?.isLocal) {
+        // Для локальных задач просто удаляем из состояния без запроса к API
+        setTasks(prev => prev.filter(task => task.id !== taskId))
+        return
+      }
+      
+      await deleteTask(taskId)
+      // Мгновенно обновляем локальный стейт, чтобы карточка исчезла с экрана без перезагрузки
+      setTasks(prev => prev.filter(task => task.id !== taskId))
+    } catch (error) {
+      console.error("Ошибка при удалении задачи:", error)
+      alert("Не удалось удалить задачу. Попробуйте еще раз.")
+    }
+  }
 
   return (
     <div className="flex min-h-screen bg-slate-50" style={{ fontFamily: 'Inter, sans-serif' }}>
@@ -69,6 +91,7 @@ export default function DashboardPage() {
                 key={task.id} 
                 task={task} 
                 variant={isCreator ? 'creator' : 'volunteer'}
+                onDelete={isCreator ? handleDeleteTask : undefined}
               />
             ))}
           </div>

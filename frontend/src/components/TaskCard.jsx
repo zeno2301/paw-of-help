@@ -26,6 +26,7 @@ export default function TaskCard({
   task, 
   onApplied, 
   onDetails,
+  onDelete,
   variant = 'volunteer' // 'volunteer' или 'creator'
 }) {
   const [loading, setLoading] = useState(false)
@@ -84,6 +85,7 @@ export default function TaskCard({
   const showDetailsButton = !!onDetails
   const showApplyButton = variant === 'volunteer' && !showDetailsButton
   const showNoButton = variant === 'creator'
+  const showDeleteButton = variant === 'creator' && onDelete
 
   return (
     <div className={`flex flex-col bg-white border border-slate-100 rounded-xl shadow-sm p-5 gap-3 ${showNoButton ? 'min-h-0' : ''}`}>
@@ -100,21 +102,33 @@ export default function TaskCard({
         )}
       </div>
 
-      {/* Строка с иконками - для всех карточек */}
-      <div className={`flex items-center ${showNoButton ? 'justify-between' : 'gap-4'} text-xs text-slate-400`}>
-        {/* Слева: иконка лапки + тип животного */}
-        {animalDisplay && (
+      {/* Строка с иконками и кнопкой удаления */}
+      <div className="flex items-center justify-between text-xs text-slate-400">
+        <div className="flex items-center gap-4">
+          {/* Слева: иконка лапки + тип животного */}
+          {animalDisplay && (
+            <span className="flex items-center gap-1">
+              <PawPrint size={13} />
+              {animalDisplay}
+            </span>
+          )}
+          
+          {/* Справа: иконка календаря + дата */}
           <span className="flex items-center gap-1">
-            <PawPrint size={13} />
-            {animalDisplay}
+            <Calendar size={13} />
+            {formattedDate}
           </span>
+        </div>
+
+        {/* Кнопка удаления для создателей задач */}
+        {showDeleteButton && (
+          <button
+            onClick={() => onDelete(task.id)}
+            className="bg-red-600 hover:bg-red-700 text-white text-xs h-7 px-3 rounded transition-colors"
+          >
+            Удалить
+          </button>
         )}
-        
-        {/* Справа: иконка календаря + дата */}
-        <span className="flex items-center gap-1">
-          <Calendar size={13} />
-          {formattedDate}
-        </span>
       </div>
 
       {/* Кнопка "Подробнее" - если передан onDetails */}
