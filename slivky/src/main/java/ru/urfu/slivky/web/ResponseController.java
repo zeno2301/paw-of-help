@@ -30,4 +30,10 @@ public class ResponseController {
     ) {
         return taskApplicationService.updateStatus(id, status);
     }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('PET_OWNER', 'SHELTER_STAFF', 'ADMIN')")
+    public void deleteResponse(@PathVariable Long id) {
+        taskApplicationService.deleteByCreator(id);
+    }
 }

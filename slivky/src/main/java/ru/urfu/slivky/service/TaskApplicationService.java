@@ -162,6 +162,20 @@ public class TaskApplicationService {
         return toResponse(app);
     }
 
+    @Transactional
+    public void deleteByCreator(Long applicationId) {
+        User actor = CurrentUser.get();
+        TaskApplication app = applicationRepository.findById(applicationId)
+                .orElseThrow(() -> new NotFoundException("Application not found"));
+        
+        // Проверяем, что текущий пользователь является создателем задачи или представителем приюта
+        if (!isTaskOwnerOrShelterRepresentative(app, actor)) {
+            throw new AccessDeniedException("Only the task creator or shelter representative can delete application");
+        }
+        
+        applicationRepository.delete(app);
+    }
+
     private void assertTaskOwner(Task task, User actor) {
         if (actor.getRole() == UserRole.ADMIN) {
             return;
